@@ -30,7 +30,7 @@ export function DietitianPhoto() {
 }
 
 function CredentialCard({ credential }: { credential: typeof CREDENTIALS[number] }) {
-  const [failed, setFailed] = useState(true);
+  const [failed, setFailed] = useState(false);
   return (
     <figure className="card-soft overflow-hidden">
       <div className="relative aspect-[4/3] w-full bg-secondary/50">
