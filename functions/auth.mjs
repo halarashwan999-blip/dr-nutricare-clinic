@@ -145,6 +145,7 @@ export async function revokeSession(db, digest, now = Date.now()) {
 export const LIMITS = {
   login: { maxAttempts: 12, windowMs: 15 * 60 * 1000 },
   register: { maxAttempts: 6, windowMs: 60 * 60 * 1000 },
+  forgot: { maxAttempts: 5, windowMs: 60 * 60 * 1000 },
 };
 
 const MAX_CAS_ATTEMPTS = 12;

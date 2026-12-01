@@ -289,7 +289,15 @@ export function application({ db }) {
     const condition = role === 'patient' ? readCondition(body?.condition) : null;
     const gender = readGender(body?.gender);
     const birthYear = readInt(body?.birth_year, 1920, new Date().getUTCFullYear() - 10);
-    const heightCm = readInt(body?.height_cm, 110, 230);
+    const heightCm = readInt(body?.height_cm, 110, 230, { nullable: role !== 'patient' });
+    const weightKg = readInt(body?.weight_kg, 30, 300, { nullable: role !== 'patient' });
+
+    // BMI gate: strictly above 40 is declined before anything is stored (exactly 40.0 passes).
+    // Integer comparison avoids float rounding: weight / (height/100)^2 > 40  <=>  weight * 10000 > 40 * height^2.
+    if (role === 'patient' && weightKg * 10000 > 40 * heightCm * heightCm) {
+      const bmi = Math.round((weightKg / ((heightCm / 100) ** 2)) * 10) / 10;
+      return json({ error: 'bmi_too_high', bmi }, 422);
+    }
 
     const limit = await consume(db, 'register', username ?? email);
     if (!limit.allowed) return json({ error: 'rate_limited' }, 429, { 'retry-after': '3600' });
@@ -328,6 +336,22 @@ export function application({ db }) {
         : rows(await db.from('users').select('id').eq('email', email).limit(1));
       if (winner.length === 1) return errorJson(username ? 'username_taken' : 'email_taken', 409);
       return errorJson('registration_unconfirmed', 503);
+    }
+
+    if (role === 'patient' && weightKg != null) {
+      // Registration weight is kept as the first reading in the patient's vitals history.
+      rows(await db.from('vitals').insert({
+        id: crypto.randomUUID(),
+        user_id: id,
+        measured_at: new Date().toISOString(),
+        weight_kg: weightKg,
+        systolic: null,
+        diastolic: null,
+        glucose: null,
+        glucose_context: null,
+        note: 'وزن التسجيل',
+        created_at: new Date().toISOString(),
+      }).select('id'));
     }
 
     const session = await createSession(db, id);
@@ -413,6 +437,46 @@ export function application({ db }) {
     const updated = rows(await db.from('users').update(patch).eq('id', user.id).select(USER_COLUMNS));
     if (updated.length !== 1) fail('not_found', 404);
     return json({ user: clientUser(updated[0]) });
+  }
+
+  // No email service is configured, so a reset request goes to the dietitian, who issues a temporary password.
+  async function forgotPassword(request) {
+    const body = await readJson(request);
+    let email = null;
+    try { email = readEmail(body?.email); } catch { email = null; }
+    if (email) {
+      const limit = await consume(db, 'forgot', email);
+      if (!limit.allowed) return json({ error: 'rate_limited' }, 429, { 'retry-after': '3600' });
+      const found = rows(await db.from('users').select('id,name,phone,role').eq('email', email).limit(1));
+      if (found.length === 1 && found[0].role === 'patient') {
+        await notifyDietitians({
+          type: 'password_reset',
+          title: 'طلب استعادة كلمة المرور',
+          body: `${found[0].name} (${email})${found[0].phone ? ` · ${found[0].phone}` : ''} طلبت استعادة كلمة المرور.`,
+          link: `/clinic/patients/${found[0].id}`,
+        });
+      }
+    }
+    // Same answer whether or not the account exists.
+    return json({ ok: true });
+  }
+
+  async function adminResetPassword(patientId) {
+    const found = rows(await db.from('users').select('id,role').eq('id', patientId).limit(1));
+    if (found.length !== 1 || found[0].role !== 'patient') fail('not_found', 404);
+    const alphabet = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
+    const bytes = new Uint8Array(10);
+    crypto.getRandomValues(bytes);
+    const temp = [...bytes].map((b) => alphabet[b % alphabet.length]).join('');
+    const derived = await hashPassword(temp);
+    const updated = rows(await db.from('users').update({
+      password_salt: derived.salt,
+      password_hash: derived.hash,
+      password_iterations: derived.iterations,
+    }).eq('id', patientId).select('id'));
+    if (updated.length !== 1) fail('password_unconfirmed', 503);
+    rows(await db.from('sessions').update({ revoked_at: new Date().toISOString() }).eq('user_id', patientId).select('token_digest'));
+    return json({ temp_password: temp });
   }
 
   async function changePassword(request, user) {
@@ -1167,6 +1231,7 @@ export function application({ db }) {
       if (path === '/api/auth/register' && method === 'POST') return register(request);
       if (path === '/api/auth/login' && method === 'POST') return login(request);
       if (path === '/api/auth/logout' && method === 'POST') return logout(request);
+      if (path === '/api/auth/forgot' && method === 'POST') return forgotPassword(request);
 
       if (path === '/api/auth/me' && method === 'GET') return me(request);
       if (path === '/api/profile' && method === 'PATCH') return updateProfile(request, requireActivated(await requireUserRow(request)));
@@ -1205,6 +1270,11 @@ export function application({ db }) {
       if (path === '/api/admin/patients' && method === 'GET') return adminPatients(request);
       const adminPatient = path.match(/^\/api\/admin\/patients\/([0-9a-f-]{36})$/);
       if (adminPatient && isUuid(adminPatient[1]) && method === 'GET') return adminPatientDetail(adminPatient[1], request);
+      const adminReset = path.match(/^\/api\/admin\/patients\/([0-9a-f-]{36})\/reset-password$/);
+      if (adminReset && isUuid(adminReset[1]) && method === 'POST') {
+        await requireDietitian(request);
+        return adminResetPassword(adminReset[1]);
+      }
       const adminNote = path.match(/^\/api\/admin\/patients\/([0-9a-f-]{36})\/notes$/);
       if (adminNote && isUuid(adminNote[1]) && method === 'POST') {
         const dietitian = await requireDietitian(request);

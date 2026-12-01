@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowLeft, Check, Eye, EyeOff, LockKeyhole, UserRoundPlus, Video } from 'lucide-react';
+import { ArrowLeft, Check, HeartHandshake, Eye, EyeOff, LockKeyhole, UserRoundPlus, Video } from 'lucide-react';
 import { useSession } from '@/session';
 import { useCatalog } from '@/catalog';
 import { errorMessage, ApiError } from '@/api';
@@ -10,6 +10,15 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui-kit';
 import { CONDITION_LABELS } from '@/utils';
 import type { ConditionId } from '@/types';
+
+export const DECLINE_COPY = {
+  title: 'نعتذر، لا نستطيع المتابعة معك عن بُعد',
+  body: 'بناءً على الطول والوزن اللذين أدخلتهما، يزيد مؤشر كتلة الجسم (BMI) لديك على 40. هذه الحالة تحتاج إلى فحص وإشراف طبي مباشر، ولا تناسبها المتابعة الإلكترونية.',
+  referral: 'ننصحك بالتوجه إلى طبيب متخصص في علاج السمنة المفرطة لتقييم حالتك ووضع خطة علاج مناسبة لك.',
+  note: 'لم يتم إنشاء حساب ولم نحتفظ ببياناتك. إن كنت أخطأت في إدخال الطول أو الوزن يمكنك تعديلها.',
+  edit: 'تعديل الطول والوزن',
+  home: 'العودة للصفحة الرئيسية',
+};
 
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const { status, user, login, register, logout } = useSession();
@@ -26,6 +35,9 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const [gender, setGender] = useState('');
   const [birthYear, setBirthYear] = useState('');
   const [height, setHeight] = useState('');
+  const [weight, setWeight] = useState('');
+  const [declinedBmi, setDeclinedBmi] = useState<number | null>(null);
+  const [declined, setDeclined] = useState(false);
 
   const isRegister = mode === 'register';
   const conditions = catalog?.conditions ?? (Object.entries(CONDITION_LABELS).map(([id, label]) => ({ id: id as ConditionId, label })));
@@ -57,16 +69,57 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
       if (phone.trim()) body.phone = phone.trim();
       if (gender) body.gender = gender;
       if (birthYear) body.birth_year = Number(birthYear);
-      if (height) body.height_cm = Number(height);
+      const h = Number(height);
+      const w = Number(weight);
+      if (!height || !weight || !Number.isInteger(h) || !Number.isInteger(w) || h < 110 || h > 230 || w < 30 || w > 300) {
+        setError('أدخل الطول (من 110 إلى 230 سم) والوزن (من 30 إلى 300 كجم) بالأرقام لإكمال التسجيل.');
+        setBusy(false);
+        return;
+      }
+      body.height_cm = h;
+      body.weight_kg = w;
+      if (w * 10000 > 40 * h * h) {
+        setDeclinedBmi(Math.round((w / ((h / 100) ** 2)) * 10) / 10);
+        setDeclined(true);
+        setBusy(false);
+        return;
+      }
       const payload = await register(body);
       go(payload.user.activated_at ? '/app/overview' : '/app/activation');
     } catch (reason) {
+      if (reason instanceof ApiError && reason.code === 'bmi_too_high') {
+        setDeclinedBmi(null);
+        setDeclined(true);
+        setBusy(false);
+        return;
+      }
       setError(reason instanceof ApiError && reason.code === 'invalid_condition' ? 'اختر الحالة الصحية للمتابعة.' : errorMessage(reason));
       setBusy(false);
     }
   }
 
   const switchHref = isRegister ? '#/login' : '#/register';
+
+  if (isRegister && declined) {
+    return (
+      <div className="min-h-dvh bg-background">
+        <header className="border-b border-border/70 bg-background/85 backdrop-blur">
+          <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6"><Logo /></div>
+        </header>
+        <main className="mx-auto flex max-w-xl flex-col items-center gap-5 px-5 py-14 text-center" data-testid="bmi-decline">
+          <span className="flex size-14 items-center justify-center rounded-full bg-amber-100 text-amber-700"><HeartHandshake className="size-7" /></span>
+          <h1 className="text-2xl font-bold tracking-tight">{DECLINE_COPY.title}</h1>
+          <p className="text-sm leading-8 text-muted-foreground">{DECLINE_COPY.body}</p>
+          <p className="text-sm leading-8 text-foreground">{DECLINE_COPY.referral}</p>
+          <p className="text-xs leading-7 text-muted-foreground">{DECLINE_COPY.note}</p>
+          <div className="flex flex-wrap justify-center gap-3">
+            <Button type="button" variant="outline" className="rounded-full" onClick={() => { setDeclined(false); setDeclinedBmi(null); }}>{DECLINE_COPY.edit}</Button>
+            <a href="#/" className="inline-flex h-9 items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground">{DECLINE_COPY.home}</a>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-dvh bg-background">
@@ -175,13 +228,22 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                       <input id="birth_year" type="number" inputMode="numeric" min={1920} max={new Date().getFullYear() - 10} className="input-base" value={birthYear} onChange={(event) => setBirthYear(event.target.value)} placeholder="1992" />
                     </Field>
                     <Field label="الطول (سم)" htmlFor="height_cm">
-                      <input id="height_cm" type="number" inputMode="numeric" min={110} max={230} className="input-base" value={height} onChange={(event) => setHeight(event.target.value)} placeholder="170" />
+                      <input id="height_cm" type="number" inputMode="numeric" min={110} max={230} className="input-base" value={height} onChange={(event) => setHeight(event.target.value)} required placeholder="170" />
                     </Field>
                   </div>
+                  <Field label="الوزن (كجم)" htmlFor="weight_kg" hint="يُستخدم مع الطول لحساب مؤشر كتلة الجسم (BMI) والتأكد من مناسبة المتابعة عن بُعد.">
+                    <input id="weight_kg" type="number" inputMode="numeric" min={30} max={300} className="input-base" value={weight} onChange={(event) => setWeight(event.target.value)} required placeholder="75" />
+                  </Field>
                 </>
               )}
 
               {error && <Alert tone="red">{error}</Alert>}
+
+              {!isRegister && (
+                <div className="-mt-1 text-start">
+                  <a href="#/forgot" className="text-xs font-semibold text-primary hover:underline">نسيت كلمة المرور؟</a>
+                </div>
+              )}
 
               <Button type="submit" className="h-11 w-full rounded-full text-sm" disabled={busy}>
                 {busy ? <Spinner className="text-primary-foreground" /> : null}

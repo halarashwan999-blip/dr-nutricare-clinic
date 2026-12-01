@@ -7,6 +7,7 @@ const messages: Record<string, string> = {
   invalid_email: 'أدخل بريدًا إلكترونيًا صحيحًا.',
   invalid_phone: 'رقم الهاتف غير صحيح.',
   invalid_condition: 'اختر الحالة الصحية.',
+  bmi_too_high: 'نعتذر، لا نستطيع قبول التسجيل للمتابعة عن بُعد.',
   rate_limited: 'محاولات كثيرة. انتظر قليلًا ثم أعد المحاولة.',
   login_required: 'انتهت جلستك. سجّل الدخول من جديد.',
   forbidden: 'هذا الإجراء متاح لأخصائي التغذية فقط.',
