@@ -6,15 +6,6 @@ const db = createNeonDb(neon(process.env.DATABASE_URL));
 const handle = application({ db });
 
 export default async function handler(req, res) {
-  if (req.method === 'GET' && String(req.url).includes('dbcheck=1')) {
-    const out = { has_url: Boolean(process.env.DATABASE_URL) };
-    try {
-      const t = await neon(process.env.DATABASE_URL).query("SELECT table_name FROM information_schema.tables WHERE table_schema = 'app' ORDER BY 1", []);
-      out.tables = t.map((r) => r.table_name);
-    } catch (e) { out.error = String(e?.message ?? e).slice(0, 200); }
-    res.status(200).json(out);
-    return;
-  }
   try {
     const protocol = req.headers['x-forwarded-proto'] || 'https';
     const host = req.headers.host;
