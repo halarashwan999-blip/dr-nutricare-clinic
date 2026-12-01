@@ -29,22 +29,40 @@ export const ABOUT = {
 
 export const CREDENTIALS = [
   {
-    title: 'دبلوم التغذية العلاجية',
-    issuer: 'جامعة الزقازيق',
-    note: 'شهادة معتمدة في التغذية العلاجية.',
-    src: '/images/credential-diploma.jpg',
+    title: 'شهادة تسجيل بجدول الأخصائيين',
+    issuer: 'نقابة صيادلة مصر — النقابة الفرعية الشرقية',
+    note: 'تخصص التغذية العلاجية، مايو 2023.',
+    src: '/images/credential-specialists-registry.jpg',
   },
   {
-    title: 'كارنيه النقابة',
-    issuer: 'نقابة الصيادلة',
-    note: 'عضوية نقابية سارية.',
-    src: '/images/credential-syndicate.jpg',
+    title: 'الدبلوم المهني — التغذية في الرعاية الصحية',
+    issuer: 'كلية الصيدلة، جامعة الزقازيق',
+    note: '36 ساعة معتمدة بتقدير «جيد جدًا»، عام 2022.',
+    src: '/images/credential-diploma-zagazig.jpg',
   },
   {
-    title: 'شهادة الإدراج في جدول الأخصائيين',
-    issuer: 'جهة الاعتماد',
-    note: 'إدراج رسمي في جدول أخصائيي التغذية العلاجية.',
-    src: '/images/credential-registration.jpg',
+    title: 'بكالوريوس العلوم الصيدلانية',
+    issuer: 'كلية الصيدلة، جامعة أسيوط',
+    note: 'شهادة التخرج، يونيو 2007.',
+    src: '/images/credential-bsc-assiut.jpg',
+  },
+  {
+    title: 'دبلوم التغذية العلاجية (Clinical Nutrition Diploma)',
+    issuer: 'AACME — الجمعية الأمريكية للتعليم الطبي المستمر',
+    note: 'برنامج تدريبي، فبراير 2022.',
+    src: '/images/credential-clinical-nutrition-aacme.jpg',
+  },
+  {
+    title: 'برنامج التغذية العلاجية التدريبي — 40 ساعة',
+    issuer: 'MedIX بالتعاون مع مدينة زويل للعلوم والتكنولوجيا',
+    note: 'شهادة حضور، فبراير 2022.',
+    src: '/images/credential-training-zewail.jpg',
+  },
+  {
+    title: 'التدريب العملي في التغذية العلاجية',
+    issuer: 'Better Life Clinics',
+    note: 'شهادة إتمام التدريب العملي الافتراضي، فبراير 2022.',
+    src: '/images/credential-training-betterlife.jpg',
   },
 ];
 
