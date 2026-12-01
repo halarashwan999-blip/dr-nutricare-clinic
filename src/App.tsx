@@ -8,6 +8,7 @@ import { PatientShell, ClinicShell } from '@/layouts/shell';
 import { LandingPage } from '@/pages/Landing';
 import { AboutPage } from '@/pages/About';
 import { AuthPage } from '@/pages/Auth';
+import { ForgotPasswordPage } from '@/pages/ForgotPassword';
 import { SpecialistAuth } from '@/pages/SpecialistAuth';
 import { PatientActivation } from '@/pages/patient/Activation';
 import { PatientOverview } from '@/pages/patient/Overview';
@@ -89,6 +90,7 @@ function Routes() {
   if (path === '/about') return <AboutPage />;
   if (path === '/login') return <AuthPage mode="login" />;
   if (path === '/register') return <AuthPage mode="register" />;
+  if (path === '/forgot') return <ForgotPasswordPage />;
   if (path === '/clinic/login') return <SpecialistAuth mode="login" />;
   if (path === '/clinic/register') return <SpecialistAuth mode="register" />;
 

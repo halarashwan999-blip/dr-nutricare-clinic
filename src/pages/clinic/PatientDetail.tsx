@@ -69,6 +69,22 @@ export function ClinicPatientDetail({ id }: { id: string }) {
   const [meetingFor, setMeetingFor] = useState<string | null>(null);
   const [meetingLink, setMeetingLink] = useState('');
   const [apptBusy, setApptBusy] = useState<string | null>(null);
+  const [resetBusy, setResetBusy] = useState(false);
+  const [tempPassword, setTempPassword] = useState<string | null>(null);
+
+  async function resetPassword() {
+    if (!window.confirm('سيتم إنشاء كلمة مرور مؤقتة جديدة وإنهاء جلسات المريض الحالية. متابعة؟')) return;
+    setResetBusy(true);
+    setActionError(null);
+    try {
+      const result = await api<{ temp_password: string }>(`/api/admin/patients/${id}/reset-password`, { method: 'POST' });
+      setTempPassword(result.temp_password);
+    } catch (reason) {
+      setActionError(errorMessage(reason));
+    } finally {
+      setResetBusy(false);
+    }
+  }
 
   if (loading && !data) return <LoadingBlock label="جارٍ تحميل ملف المريض…" />;
   if (error || !data) {
@@ -167,6 +183,13 @@ export function ClinicPatientDetail({ id }: { id: string }) {
         <ArrowRight className="size-3.5" /> كل المرضى
       </a>
 
+      {tempPassword && (
+        <div className="card-soft border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <p className="font-semibold">كلمة المرور المؤقتة للمريض (تظهر مرة واحدة فقط):</p>
+          <p dir="ltr" className="mt-1 select-all font-mono text-lg font-bold">{tempPassword}</p>
+          <p className="mt-1 text-xs">أرسلها للمريض على الواتساب، وانصحه بتغييرها من «الملف الشخصي» بعد الدخول.</p>
+        </div>
+      )}
       <header className="card-soft flex flex-wrap items-center gap-4 p-5">
         <Avatar name={patient.name} className="size-14 text-lg" />
         <div className="min-w-0 flex-1">
@@ -188,6 +211,7 @@ export function ClinicPatientDetail({ id }: { id: string }) {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <Button type="button" variant="outline" size="sm" className="rounded-full text-xs" disabled={resetBusy} onClick={resetPassword}>{resetBusy ? <Spinner /> : null} إعادة تعيين كلمة المرور</Button>
           {patient.phone && (
             <>
               <a href={`tel:${patient.phone}`} className="flex size-9 items-center justify-center rounded-full border border-border text-muted-foreground hover:bg-muted" aria-label="اتصال"><Phone className="size-4" /></a>
