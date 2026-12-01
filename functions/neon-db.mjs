@@ -10,6 +10,21 @@ export function createNeonDb(sql) {
   // Arrays are always JSON documents here (jsonb columns); there are no Postgres array columns.
   const param = (value) => (Array.isArray(value) ? JSON.stringify(value) : value);
 
+  // timestamptz columns arrive as Date objects. The app was written against a REST client that
+  // returns ISO strings, so normalize timestamps at this boundary before handing rows back.
+  const normalizeRows = (data) => {
+    if (!Array.isArray(data)) return data;
+    return data.map((row) => {
+      if (!row || typeof row !== 'object') return row;
+      const out = {};
+      for (const [key, value] of Object.entries(row)) {
+        out[key] = value instanceof Date ? value.toISOString() : value;
+      }
+      return out;
+    });
+  };
+  const run = async (text, params) => normalizeRows(await sql.query(text, params));
+
   function buildQuery(table) {
     const state = {
       table, columns: null, filters: [], orderBy: null, limitCount: null,
@@ -58,7 +73,7 @@ export function createNeonDb(sql) {
       let text = `SELECT ${selectList(state.columns)} FROM ${fullTable}${whereSql}`;
       if (state.orderBy) text += ` ORDER BY ${ident(state.orderBy.column)} ${state.orderBy.ascending ? 'ASC' : 'DESC'}`;
       if (state.limitCount) text += ` LIMIT ${state.limitCount}`;
-      return { data: await sql.query(text, params), error: null };
+      return { data: await run(text, params), error: null };
     }
     if (state.mode === 'insert') {
       const list = state.payload || [];
@@ -69,16 +84,16 @@ export function createNeonDb(sql) {
         ? ` ON CONFLICT (${state.conflict.map(ident).join(', ')}) DO NOTHING`
         : '';
       const text = `INSERT INTO ${fullTable} (${keys.map(ident).join(', ')}) VALUES ${tuples.join(', ')}${conflict}${returning}`;
-      return { data: await sql.query(text, params), error: null };
+      return { data: await run(text, params), error: null };
     }
     if (state.mode === 'update') {
       const entries = Object.entries(state.payload || {});
       const sets = entries.map(([k, v]) => { params.push(param(v)); return `${ident(k)} = $${params.length}`; });
       const text = `UPDATE ${fullTable} SET ${sets.join(', ')}${whereSql}${returning}`;
-      return { data: await sql.query(text, params), error: null };
+      return { data: await run(text, params), error: null };
     }
     if (state.mode === 'delete') {
-      return { data: await sql.query(`DELETE FROM ${fullTable}${whereSql}${returning}`, params), error: null };
+      return { data: await run(`DELETE FROM ${fullTable}${whereSql}${returning}`, params), error: null };
     }
     return { data: [], error: null };
   }
