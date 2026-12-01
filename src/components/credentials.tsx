@@ -65,8 +65,7 @@ export function CredentialsSection() {
         <Badge tone="amber"><Award className="size-3.5" /> مؤهلات واعتمادات</Badge>
         <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">شهادات واعتماد مهني</h2>
         <p className="mt-3 text-sm leading-7 text-muted-foreground sm:text-base">
-          دبلوم التغذية العلاجية من جامعة الزقازيق، وعضوية نقابة الصيادلة، وإدراج في جدول الأخصائيين.
-          سيتم استبدال أماكن المستندات بنسخ واضحة بعد إرفاقها.
+          بكالوريوس العلوم الصيدلانية من جامعة أسيوط (2007)، ودبلومات وتدريبات متخصصة في التغذية العلاجية، وقيد رسمي بجدول الأخصائيين في نقابة صيادلة مصر.
         </p>
       </div>
       <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
