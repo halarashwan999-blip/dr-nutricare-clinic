@@ -5,6 +5,7 @@ import {
 import { useSession } from '@/session';
 import { errorMessage } from '@/api';
 import { go } from '@/router';
+import { LangSwitch } from '@/i18n';
 import { Spinner } from '@/components/ui-kit';
 
 const inputClass = 'w-full rounded-xl border border-white/15 bg-[#041813]/70 px-3.5 py-2.5 text-sm text-white placeholder:text-white/25 transition-colors focus:border-emerald-300/60 focus:outline-none focus:ring-2 focus:ring-emerald-300/15';
@@ -92,9 +93,12 @@ export function SpecialistAuth({ mode }: { mode: 'login' | 'register' }) {
               <span className="block text-[10px] text-emerald-200/60">بوابة أخصائي التغذية</span>
             </span>
           </a>
-          <span className="hidden items-center gap-1.5 rounded-full border border-emerald-300/25 bg-emerald-400/10 px-3 py-1 text-[10px] font-semibold text-emerald-200 sm:inline-flex">
-            <ShieldCheck className="size-3.5" /> دخول محمي
-          </span>
+          <div className="flex items-center gap-2">
+            <LangSwitch className="border-emerald-300/25 bg-emerald-400/10 text-emerald-100 hover:bg-emerald-400/20" />
+            <span className="hidden items-center gap-1.5 rounded-full border border-emerald-300/25 bg-emerald-400/10 px-3 py-1 text-[10px] font-semibold text-emerald-200 sm:inline-flex">
+              <ShieldCheck className="size-3.5" /> دخول محمي
+            </span>
+          </div>
         </header>
 
         <main className="grid flex-1 items-center gap-10 py-10 lg:grid-cols-[1.05fr_.95fr] lg:gap-16">

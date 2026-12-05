@@ -4,6 +4,7 @@ import {
 import { Logo, BrandMark } from '@/components/brand';
 import { CredentialsSection, DietitianPhoto } from '@/components/credentials';
 import { ABOUT, CONTACT } from '@/site';
+import { LangSwitch } from '@/i18n';
 
 export function AboutPage() {
   return (
@@ -17,9 +18,12 @@ export function AboutPage() {
             <a href="#/register" className="hover:text-foreground">التسجيل</a>
             <a href="#/login" className="hover:text-foreground">دخول المرضى</a>
           </nav>
-          <a href="#/" className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold hover:bg-muted">
-            <ArrowRight className="size-3.5" /> الرئيسية
-          </a>
+          <div className="flex items-center gap-2">
+            <LangSwitch />
+            <a href="#/" className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold hover:bg-muted">
+              <ArrowRight className="size-3.5" /> الرئيسية
+            </a>
+          </div>
         </div>
       </header>
 

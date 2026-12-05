@@ -9,6 +9,7 @@ import { Alert, Badge, Field } from '@/components/ui-kit';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui-kit';
 import { CONDITION_LABELS } from '@/utils';
+import { LangSwitch } from '@/i18n';
 import type { ConditionId } from '@/types';
 
 export const DECLINE_COPY = {
@@ -104,7 +105,10 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     return (
       <div className="min-h-dvh bg-background">
         <header className="border-b border-border/70 bg-background/85 backdrop-blur">
-          <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6"><Logo /></div>
+          <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
+            <Logo />
+            <LangSwitch />
+          </div>
         </header>
         <main className="mx-auto flex max-w-xl flex-col items-center gap-5 px-5 py-14 text-center" data-testid="bmi-decline">
           <span className="flex size-14 items-center justify-center rounded-full bg-amber-100 text-amber-700"><HeartHandshake className="size-7" /></span>
@@ -126,9 +130,12 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
       <header className="border-b border-border/70 bg-background/85 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
           <Logo />
-          <a href={switchHref} className="text-xs font-semibold text-primary hover:underline">
-            {isRegister ? 'لديّ حساب — دخول' : 'ليس لديك حساب؟ سجّل الآن'}
-          </a>
+          <div className="flex items-center gap-3">
+            <LangSwitch />
+            <a href={switchHref} className="text-xs font-semibold text-primary hover:underline">
+              {isRegister ? 'لديّ حساب — دخول' : 'ليس لديك حساب؟ سجّل الآن'}
+            </a>
+          </div>
         </div>
       </header>
 

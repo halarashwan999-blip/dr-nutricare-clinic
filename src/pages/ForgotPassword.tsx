@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { api, errorMessage } from '@/api';
 import { Logo } from '@/components/brand';
+import { LangSwitch } from '@/i18n';
 import { Alert, Field, Spinner } from '@/components/ui-kit';
 import { Button } from '@/components/ui/button';
 
@@ -37,7 +38,10 @@ export function ForgotPasswordPage() {
   return (
     <div className="min-h-dvh bg-background">
       <header className="border-b border-border/70 bg-background/85 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6"><Logo /></div>
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
+          <Logo />
+          <LangSwitch />
+        </div>
       </header>
       <main className="mx-auto max-w-md px-4 py-12">
         <div className="card-soft p-6">

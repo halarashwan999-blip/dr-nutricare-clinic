@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { SessionProvider, useSession } from '@/session';
 import { useHashRoute, go } from '@/router';
 import { Logo } from '@/components/brand';
+import { LangSwitch } from '@/i18n';
 import { LoadingBlock } from '@/components/ui-kit';
 import { PatientShell, ClinicShell } from '@/layouts/shell';
 import { LandingPage } from '@/pages/Landing';
@@ -63,6 +64,7 @@ function NotFound() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-lg flex-col items-center justify-center gap-4 px-6 text-center">
       <Logo />
+      <LangSwitch className="mt-2" />
       <h1 className="mt-4 text-2xl font-bold">الصفحة غير موجودة</h1>
       <p className="text-sm text-muted-foreground">الرابط غير صحيح أو تم نقله. عد إلى الصفحة الرئيسية.</p>
       <a href="#/" className="rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground">الصفحة الرئيسية</a>

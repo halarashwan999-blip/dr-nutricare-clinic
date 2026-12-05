@@ -6,6 +6,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useSession } from '@/session';
 import { Logo } from '@/components/brand';
+import { LangSwitch } from '@/i18n';
 import { NotificationBell } from '@/components/notification-bell';
 import { Avatar, Badge } from '@/components/ui-kit';
 import { daysLeft, fmtDate } from '@/utils';
@@ -49,6 +50,9 @@ function Sidebar({ nav, path }: { nav: NavItem[]; path: string }) {
       <div className="flex items-center justify-between gap-2 px-2">
         <Logo />
         {!isPatient && <NotificationBell />}
+      </div>
+      <div className="mt-3 flex px-2">
+        <LangSwitch />
       </div>
 
       <nav className="mt-8 flex flex-1 flex-col gap-1" aria-label="التنقل الرئيسي">
@@ -119,6 +123,7 @@ function MobileHeader({ nav, path }: { nav: NavItem[]; path: string }) {
       <div className="flex items-center justify-between px-4 py-3">
         <Logo />
         <div className="flex items-center gap-2">
+          <LangSwitch />
           {isDietitian && <NotificationBell />}
           <a href={isDietitian ? '#/clinic/overview' : '#/app/profile'} className="flex items-center gap-2" aria-label="حسابي">
             <Badge tone="green" className="hidden xs:inline-flex"><Video className="size-3" /> أونلاين</Badge>

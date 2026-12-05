@@ -3,6 +3,7 @@ import { ArrowLeft, Clock, LogOut, RefreshCw, ShieldCheck } from 'lucide-react';
 import { useSession } from '@/session';
 import { useApi } from '@/hooks';
 import { Logo } from '@/components/brand';
+import { LangSwitch } from '@/i18n';
 import { PaymentProofForm, WalletCard } from '@/components/payment-proof';
 import { Alert, Badge, LoadingBlock, SectionCard } from '@/components/ui-kit';
 import { Button } from '@/components/ui/button';
@@ -39,6 +40,7 @@ export function PatientActivation() {
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3 sm:px-6">
           <Logo />
           <div className="flex items-center gap-3">
+            <LangSwitch />
             <span className="hidden text-xs text-muted-foreground sm:inline">{user?.name}</span>
             <button
               type="button"

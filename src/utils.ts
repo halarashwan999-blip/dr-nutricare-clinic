@@ -1,6 +1,7 @@
 import type {
   AppointmentKind, AppointmentStatus, ConditionId, MealType, PaymentKind,
 } from './types';
+import { getLang } from './i18n';
 
 export const CONDITION_LABELS: Record<ConditionId, string> = {
   obesity: 'السمنة وزيادة الوزن',
@@ -81,35 +82,49 @@ export const PAYMENT_STATUS_LABELS: Record<string, string> = {
   rejected: 'مرفوض',
 };
 
-const dateFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' });
-const shortFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'short' });
-const weekdayFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { weekday: 'short' });
-const timeFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit' });
+// Dates and money follow the language chosen on the site: Arabic (ar-EG, latin digits)
+// or English (en-GB). Formatters are cached per locale.
+const cache = new Map<string, Intl.DateTimeFormat>();
+function dateFormatter(options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const locale = getLang() === 'en' ? 'en-GB' : 'ar-EG-u-nu-latn';
+  const key = `${locale}:${JSON.stringify(options)}`;
+  let formatter = cache.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, options);
+    cache.set(key, formatter);
+  }
+  return formatter;
+}
+
+const dateFmt = () => dateFormatter({ day: 'numeric', month: 'long', year: 'numeric' });
+const shortFmt = () => dateFormatter({ day: 'numeric', month: 'short' });
+const weekdayFmt = () => dateFormatter({ weekday: 'short' });
+const timeFmt = () => dateFormatter({ hour: 'numeric', minute: '2-digit' });
 
 export function fmtDate(value: string | Date | null | undefined): string {
   if (!value) return '—';
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
-  return dateFmt.format(date);
+  return dateFmt().format(date);
 }
 
 export function fmtShort(value: string | Date | null | undefined): string {
   if (!value) return '—';
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
-  return shortFmt.format(date);
+  return shortFmt().format(date);
 }
 
 export function fmtWeekday(value: string | Date): string {
   const date = value instanceof Date ? value : new Date(value);
-  return weekdayFmt.format(date);
+  return weekdayFmt().format(date);
 }
 
 export function fmtTime(value: string | Date | null | undefined): string {
   if (!value) return '—';
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
-  return timeFmt.format(date);
+  return timeFmt().format(date);
 }
 
 export function fmtDateTime(value: string | null | undefined): string {
@@ -119,7 +134,9 @@ export function fmtDateTime(value: string | null | undefined): string {
 
 export function fmtMoney(amount: number | null | undefined): string {
   const value = Number(amount ?? 0);
-  return `${value.toLocaleString('en-US')} ج.م`;
+  return getLang() === 'en'
+    ? `EGP ${value.toLocaleString('en-US')}`
+    : `${value.toLocaleString('en-US')} ج.م`;
 }
 
 export function todayInput(): string {

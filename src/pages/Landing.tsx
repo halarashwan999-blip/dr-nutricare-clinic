@@ -7,6 +7,7 @@ import { Logo, BrandMark } from '@/components/brand';
 import { Badge } from '@/components/ui-kit';
 import { Button } from '@/components/ui/button';
 import { CONTACT } from '@/site';
+import { LangSwitch } from '@/i18n';
 import { fmtMoney } from '@/utils';
 import type { PaymentKind } from '@/types';
 
@@ -37,6 +38,7 @@ export function LandingPage() {
             <button type="button" onClick={() => scrollTo('contact')} className="hover:text-foreground">تواصل</button>
           </nav>
           <div className="flex items-center gap-2">
+            <LangSwitch />
             {user ? (
               <Button asChild size="sm" className="rounded-full px-4">
                 <a href={homeForRole}>لوحتي <ArrowLeft className="size-4" /></a>

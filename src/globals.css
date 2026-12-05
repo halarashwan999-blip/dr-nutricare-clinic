@@ -236,3 +236,35 @@
   .print-plan a { color: #111; text-decoration: none; }
   .print-plan .bg-primary { background: #175c3a !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+
+/* ---- English mode (language switch) ------------------------------------- */
+/* Latin-first stack for English; the Arabic font stays for Arabic. */
+html.lang-en {
+  --site-font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* In Arabic the UI uses ArrowLeft / ChevronLeft as the "forward" arrow.
+   Flip the directional icons so they still point forward in English. */
+html[dir="ltr"] .lucide-arrow-left,
+html[dir="ltr"] .lucide-chevron-left,
+html[dir="ltr"] .lucide-arrow-right,
+html[dir="ltr"] .lucide-chevron-right {
+  transform: scaleX(-1);
+}
+
+/* A few borders were drawn on the physical left (the sidebar edge in RTL). */
+html[dir="ltr"] .border-l {
+  border-left-width: 0;
+  border-right-width: 1px;
+}
+html[dir="ltr"] .border-r {
+  border-right-width: 0;
+  border-left-width: 1px;
+}
+
+/* English text reads better with slightly tighter headings. */
+html.lang-en h1,
+html.lang-en h2 {
+  letter-spacing: -0.01em;
+}
