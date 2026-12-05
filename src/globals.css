@@ -268,3 +268,10 @@ html.lang-en h1,
 html.lang-en h2 {
   letter-spacing: -0.01em;
 }
+
+/* The floating WhatsApp button sits bottom-left in Arabic (an empty corner).
+   In English that corner holds the main call to action, so it moves right. */
+html[dir="ltr"] .fixed.bottom-5.left-5 {
+  left: auto;
+  right: 1.25rem;
+}
