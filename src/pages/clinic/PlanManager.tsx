@@ -1,11 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { BadgeCheck, ClipboardList, FileClock, Plus, Send, Sparkles } from 'lucide-react';
+import { BadgeCheck, ClipboardList, FileClock, Plus, Save, Send, Sparkles } from 'lucide-react';
 import { api, errorMessage } from '@/api';
 import { useCatalog } from '@/catalog';
 import { Alert, Badge, EmptyState, SectionCard, Spinner } from '@/components/ui-kit';
 import { Button } from '@/components/ui/button';
 import { CONDITION_LABELS, fmtDate, fmtDateTime } from '@/utils';
 import type { PatientDetail, Plan } from '@/types';
+
+interface MealDraft {
+  name: string;
+  time: string;
+  calories: string;
+  items: string;
+}
 
 export function PlanManager({ detail, onChanged }: { detail: PatientDetail; onChanged: () => void }) {
   const { catalog } = useCatalog();
@@ -18,6 +25,9 @@ export function PlanManager({ detail, onChanged }: { detail: PatientDetail; onCh
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
   const [publishing, setPublishing] = useState<string | null>(null);
+  const [mealDraft, setMealDraft] = useState<MealDraft[]>([]);
+  const [mealsBusy, setMealsBusy] = useState(false);
+  const [mealsNotice, setMealsNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const initialized = useRef(false);
@@ -33,6 +43,47 @@ export function PlanManager({ detail, onChanged }: { detail: PatientDetail; onCh
 
   const history = detail.plan_history ?? [];
   const current = detail.plan;
+  const currentId = current?.id ?? '';
+
+  useEffect(() => {
+    if (!current) { setMealDraft([]); return; }
+    setMealDraft(current.content.meals.map((meal) => ({
+      name: meal.name,
+      time: meal.time ?? '',
+      calories: meal.calories != null ? String(meal.calories) : '',
+      items: meal.items.join('\n'),
+    })));
+    setMealsNotice(null);
+  }, [currentId]);
+
+  function updateMeal(index: number, patch: Partial<MealDraft>) {
+    setMealDraft((list) => list.map((meal, position) => (position === index ? { ...meal, ...patch } : meal)));
+  }
+
+  async function saveMeals() {
+    if (!current) return;
+    setError(null);
+    setMealsNotice(null);
+    const meals = mealDraft.map((meal) => ({
+      name: meal.name,
+      time: meal.time.trim() ? meal.time.trim() : null,
+      calories: meal.calories.trim() === '' ? null : Number(meal.calories),
+      items: meal.items.split('\n').map((line) => line.trim()).filter(Boolean),
+    }));
+    setMealsBusy(true);
+    try {
+      const result = await api<{ message?: string }>(`/api/admin/patients/${patient.id}/plans/${current.id}/meals`, {
+        method: 'PATCH',
+        body: { meals },
+      });
+      setMealsNotice(result.message ?? 'تم حفظ الوجبات.');
+      onChanged();
+    } catch (reason) {
+      setError(errorMessage(reason));
+    } finally {
+      setMealsBusy(false);
+    }
+  }
 
   async function createDraft() {
     setError(null);
@@ -120,6 +171,65 @@ export function PlanManager({ detail, onChanged }: { detail: PatientDetail; onCh
           <EmptyState icon={<ClipboardList className="size-5" />} title="لا توجد خطة مخصصة بعد" description="أنشئ مسودة خطة من النموذج أدناه؛ سيتولد محتواها من حالة المريض وأمراضه المصاحبة." />
         )}
       </SectionCard>
+
+      {current && (
+        <SectionCard
+          title="وجبات الخطة وأوقاتها"
+          description="حدّدي وقت كل وجبة وعدّلي المقادير لمريضتك. كل سطر في خانة المقادير عنصر واحد، تقدري تزيدي سطر أو تمسحيه."
+          action={<Badge tone="slate">{mealDraft.length} وجبات</Badge>}
+        >
+          {mealsNotice && <div className="mb-3"><Alert tone="green">{mealsNotice}</Alert></div>}
+          <div className="space-y-3">
+            {mealDraft.map((meal, index) => (
+              <div key={meal.name + index} className="rounded-2xl border border-border/80 bg-card p-3">
+                <div className="flex flex-wrap items-end gap-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold">{meal.name}</p>
+                    <p className="text-[11px] text-muted-foreground">{meal.items.split('\n').filter((line) => line.trim()).length} عنصر</p>
+                  </div>
+                  <div className="w-28">
+                    <label htmlFor={'meal-time-' + index} className="text-[11px] font-semibold">الوقت</label>
+                    <input
+                      id={'meal-time-' + index}
+                      className="input-base mt-1"
+                      value={meal.time}
+                      onChange={(event) => updateMeal(index, { time: event.target.value })}
+                      maxLength={20}
+                      placeholder="8:00 ص"
+                    />
+                  </div>
+                  <div className="w-24">
+                    <label htmlFor={'meal-cal-' + index} className="text-[11px] font-semibold">سعرات</label>
+                    <input
+                      id={'meal-cal-' + index}
+                      type="number"
+                      inputMode="numeric"
+                      className="input-base mt-1"
+                      value={meal.calories}
+                      onChange={(event) => updateMeal(index, { calories: event.target.value })}
+                      placeholder="350"
+                    />
+                  </div>
+                </div>
+                <label htmlFor={'meal-items-' + index} className="mt-2 block text-[11px] font-semibold">المقادير</label>
+                <textarea
+                  id={'meal-items-' + index}
+                  className="input-base mt-1 min-h-20 resize-y py-2 text-xs leading-6"
+                  value={meal.items}
+                  onChange={(event) => updateMeal(index, { items: event.target.value })}
+                  rows={Math.max(3, meal.items.split('\n').length + 1)}
+                />
+              </div>
+            ))}
+          </div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[11px] text-muted-foreground">التعديل يخص هذه المريضة فقط، ولا يغيّر القالب العام.</p>
+            <Button type="button" onClick={() => void saveMeals()} disabled={mealsBusy} className="rounded-full px-5">
+              {mealsBusy ? <Spinner className="text-primary-foreground" /> : <Save className="size-4" />} حفظ الوجبات
+            </Button>
+          </div>
+        </SectionCard>
+      )}
 
       <SectionCard
         title="إنشاء مسودة خطة جديدة"

@@ -99,6 +99,7 @@ export interface PlanMeal {
   name: string;
   items: string[];
   calories?: number;
+  time?: string | null;
 }
 
 export interface PlanContent {

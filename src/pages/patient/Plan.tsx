@@ -95,7 +95,10 @@ export function PatientPlan() {
                     {data.plan.content.meals.map((meal, index) => (
                       <article key={`${meal.name}-${index}`} className="rounded-2xl border border-border/80 bg-card p-4">
                         <div className="flex items-start justify-between gap-2">
-                          <h3 className="font-semibold">{meal.name}</h3>
+                          <div>
+                            <h3 className="font-semibold">{meal.name}</h3>
+                            {meal.time && <p className="mt-0.5 text-[11px] font-medium text-primary">{meal.time}</p>}
+                          </div>
                           {meal.calories != null && <Badge tone="green">{meal.calories} سعرة</Badge>}
                         </div>
                         <ul className="mt-2 space-y-1.5">

@@ -175,20 +175,28 @@ function activeSubscription(subscriptions, now = Date.now()) {
   return active[0] ?? null;
 }
 
-function readPlanContent(value) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) fail('invalid_input');
-  const meals = Array.isArray(value.meals) ? value.meals : [];
+// One meal of a plan: its name, the time of day the dietitian sets, the
+// ingredient lines (amounts included) and its calories.
+function readMeals(value) {
+  const meals = Array.isArray(value) ? value : [];
   if (meals.length < 1 || meals.length > 12) fail('invalid_input');
-  const safeMeals = meals.map((meal) => {
+  return meals.map((meal) => {
     if (!meal || typeof meal !== 'object') fail('invalid_input');
-    const items = Array.isArray(meal.items) ? meal.items : [];
+    const items = (Array.isArray(meal.items) ? meal.items : [])
+      .filter((item) => typeof item === 'string' && item.trim().length > 0);
     if (items.length > 15) fail('invalid_input');
     return {
       name: readText(meal.name, 1, 60),
+      time: readText(meal.time, 1, 20, { nullable: true }),
       items: items.map((item) => readText(item, 1, 140)),
-      calories: readInt(meal.calories, 0, 3000, { nullable: false }),
+      calories: readInt(meal.calories, 0, 3000, { nullable: true }),
     };
   });
+}
+
+function readPlanContent(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) fail('invalid_input');
+  const safeMeals = readMeals(value.meals);
   const readList = (list) => {
     if (list == null) return [];
     if (!Array.isArray(list) || list.length > 12) fail('invalid_input');
@@ -1124,6 +1132,31 @@ export function application({ db }) {
     return json({ plan: normalizePlan(updated[0]), message: 'تم اعتماد الخطة وإرسالها لحساب المريض.' });
   }
 
+  // Save the meals of one patient's plan (times and ingredient lines). It only
+  // touches this patient's plan row; the shared template is never modified.
+  async function adminUpdatePlanMeals(patientId, planId, request) {
+    await requireDietitian(request);
+    if (!isUuid(patientId) || !isUuid(planId)) fail('not_found', 404);
+    const found = rows(await db.from('plans').select('id,user_id,content')
+      .eq('id', planId).eq('user_id', patientId).limit(1));
+    if (found.length !== 1) fail('not_found', 404);
+    const body = await readJson(request);
+    const meals = readMeals(body?.meals);
+    let content = found[0].content;
+    if (typeof content === 'string') {
+      try { content = JSON.parse(content); } catch { content = {}; }
+    }
+    const next = {
+      meals,
+      guidelines: Array.isArray(content?.guidelines) ? content.guidelines : [],
+      avoid: Array.isArray(content?.avoid) ? content.avoid : [],
+    };
+    const updated = rows(await db.from('plans').update({ content: next }).eq('id', planId)
+      .select('id,condition,title,target_calories,content,notes,active,status,published_at,created_at'));
+    if (updated.length !== 1) fail('write_unconfirmed', 503);
+    return json({ plan: normalizePlan(updated[0]), message: 'تم حفظ الوجبات وأوقاتها في خطة المريضة.' });
+  }
+
   async function listQuestions(user) {
     return json(rows(await db.from('questions')
       .select('id,body,answer,answered_at,created_at').eq('user_id', user.id)
@@ -1332,6 +1365,10 @@ export function application({ db }) {
       if (adminPlan && isUuid(adminPlan[1]) && method === 'POST') {
         const dietitian = await requireDietitian(request);
         return adminAssignPlan(adminPlan[1], request, dietitian);
+      }
+      const adminMeals = path.match(/^\/api\/admin\/patients\/([0-9a-f-]{36})\/plans\/([0-9a-f-]{36})\/meals$/);
+      if (adminMeals && isUuid(adminMeals[1]) && isUuid(adminMeals[2]) && method === 'PATCH') {
+        return adminUpdatePlanMeals(adminMeals[1], adminMeals[2], request);
       }
       const adminPublish = path.match(/^\/api\/admin\/patients\/([0-9a-f-]{36})\/plans\/([0-9a-f-]{36})\/publish$/);
       if (adminPublish && isUuid(adminPublish[1]) && isUuid(adminPublish[2]) && method === 'POST') {

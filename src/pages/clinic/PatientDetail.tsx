@@ -210,7 +210,7 @@ export function ClinicPatientDetail({ id }: { id: string }) {
             ))}
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {data.plan && (
             <Button asChild variant="outline" size="sm" className="rounded-full text-xs">
               <a href={`#/clinic/patients/${patient.id}/plan-print`}><Printer className="size-3.5" /> طباعة الخطة</a>
