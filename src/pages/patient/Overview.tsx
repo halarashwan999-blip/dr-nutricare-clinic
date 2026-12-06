@@ -6,6 +6,7 @@ import { useSession } from '@/session';
 import { useApi } from '@/hooks';
 import { Badge, EmptyState, LoadingBlock, Progress, SectionCard, StatCard } from '@/components/ui-kit';
 import { TrendChart } from '@/components/TrendChart';
+import { InstallApp } from '@/components/install-app';
 import {
   bmiBand, bmiOf, bpBand, CONDITION_LABELS, daysLeft, fmtDate, fmtDateTime, fmtShort,
   glucoseBand, greeting, MEAL_LABELS, MEAL_ORDER, sum, todayInput,
@@ -68,6 +69,8 @@ export function PatientOverview() {
           {user.condition && <Badge tone="slate">{CONDITION_LABELS[user.condition]}</Badge>}
         </div>
       </header>
+
+      <InstallApp />
 
       {!subscription && (
         <div className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3.5 text-amber-950 sm:flex-row sm:items-center">

@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui-kit';
 import { Button } from '@/components/ui/button';
 import { CONTACT } from '@/site';
 import { LangSwitch } from '@/i18n';
+import { InstallApp } from '@/components/install-app';
 import { fmtMoney } from '@/utils';
 import type { PaymentKind } from '@/types';
 
@@ -93,6 +94,7 @@ export function LandingPage() {
                 <li className="flex items-center gap-1.5"><Stethoscope className="size-4 text-primary" /> إشراف أخصائية تغذية علاجية</li>
                 <li className="flex items-center gap-1.5"><ShieldCheck className="size-4 text-primary" /> بياناتك محمية ومشفّرة</li>
               </ul>
+              <InstallApp className="mt-6 text-start" />
             </div>
 
             <div className="relative mx-auto w-full max-w-lg">

@@ -1,0 +1,23 @@
+{
+  "name": "Dr. NutriCare Clinic — عيادة تغذية علاجية",
+  "short_name": "NutriCare",
+  "description": "عيادة د. هالة رشوان للتغذية العلاجية أونلاين: خطة غذائية، سجل طعام، قياسات، ومتابعة مع الأخصائية.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/#/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#f7f4ec",
+  "theme_color": "#175c3a",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "لوحتي", "url": "/#/app/overview" },
+    { "name": "خطتي الغذائية", "url": "/#/app/plan" }
+  ]
+}
