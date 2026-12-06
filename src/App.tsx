@@ -27,6 +27,7 @@ import { ClinicPatientDetail } from '@/pages/clinic/PatientDetail';
 import { ClinicAppointments } from '@/pages/clinic/Appointments';
 import { ClinicPayments } from '@/pages/clinic/Payments';
 import { ClinicActivations } from '@/pages/clinic/Activations';
+import { InvoicePage } from '@/pages/Invoice';
 import type { Role } from '@/types';
 
 function Guard({ role, children, allowPending = false }: { role: Role; children: ReactNode; allowPending?: boolean }) {
@@ -51,6 +52,21 @@ function Guard({ role, children, allowPending = false }: { role: Role; children:
     );
   }
   if (patientPending !== allowPending && role === 'patient') {
+    return (
+      <div className="flex min-h-dvh items-center justify-center">
+        <LoadingBlock label="جارٍ التحقق من الجلسة…" />
+      </div>
+    );
+  }
+  return <>{children}</>;
+}
+
+function SignedIn({ children }: { children: ReactNode }) {
+  const { status } = useSession();
+  useEffect(() => {
+    if (status === 'guest') go('/login', { replace: true });
+  }, [status]);
+  if (status !== 'ready') {
     return (
       <div className="flex min-h-dvh items-center justify-center">
         <LoadingBlock label="جارٍ التحقق من الجلسة…" />
@@ -101,6 +117,15 @@ function Routes() {
       <Guard role="patient" allowPending>
         <PatientActivation />
       </Guard>
+    );
+  }
+
+  const invoiceMatch = path.match(/^\/invoice\/([0-9a-f-]{36})$/);
+  if (invoiceMatch) {
+    return (
+      <SignedIn>
+        <InvoicePage id={invoiceMatch[1]} />
+      </SignedIn>
     );
   }
 

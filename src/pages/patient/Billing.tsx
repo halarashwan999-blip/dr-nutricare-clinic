@@ -111,7 +111,7 @@ export function PatientBilling() {
           <div className="-mx-1 hidden overflow-x-auto sm:block">
             <table className="table-clean w-full min-w-[620px] text-sm">
               <thead>
-                <tr><th>التاريخ</th><th>الباقة</th><th>المبلغ</th><th>الطريقة</th><th>الحالة</th><th>رقم العملية</th></tr>
+                <tr><th>التاريخ</th><th>الباقة</th><th>المبلغ</th><th>الطريقة</th><th>الحالة</th><th>رقم العملية</th><th>الفاتورة</th></tr>
               </thead>
               <tbody>
                 {payments.map((payment) => (
@@ -122,6 +122,11 @@ export function PatientBilling() {
                     <td className="text-xs">{METHOD_LABELS[payment.method] ?? payment.method}</td>
                     <td><Badge tone={statusTone[payment.status] ?? 'slate'}>{PAYMENT_STATUS_LABELS[payment.status] ?? payment.status}</Badge></td>
                     <td className="font-mono text-[10px] text-muted-foreground" dir="ltr">{payment.reference}</td>
+                    <td>
+                      {payment.status === 'paid'
+                        ? <a href={`#/invoice/${payment.id}`} className="text-[11px] font-semibold text-primary hover:underline">فاتورة</a>
+                        : <span className="text-[11px] text-muted-foreground">—</span>}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -139,6 +144,9 @@ export function PatientBilling() {
                 </div>
                 <p className="mt-1 text-[11px] text-muted-foreground">{fmtDateTime(payment.created_at)}</p>
                 <p className="mt-0.5 text-[10px] text-muted-foreground" dir="ltr">{payment.reference}</p>
+                {payment.status === 'paid' && (
+                  <a href={`#/invoice/${payment.id}`} className="mt-1 inline-flex text-[11px] font-semibold text-primary hover:underline">عرض الفاتورة</a>
+                )}
               </li>
             ))}
           </ul>

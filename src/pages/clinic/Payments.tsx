@@ -54,6 +54,7 @@ export function ClinicPayments() {
                 <th className="px-4 py-3 font-medium">رقم العملية</th>
                 <th className="px-4 py-3 font-medium">من محفظة</th>
                 <th className="px-4 py-3 font-medium">التاريخ</th>
+                <th className="px-4 py-3 font-medium">الفاتورة</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/60">
@@ -69,6 +70,11 @@ export function ClinicPayments() {
                   <td className="px-4 py-3 font-mono text-[10px] text-muted-foreground" dir="ltr">{payment.reference}</td>
                   <td className="px-4 py-3 font-mono text-[10px] text-muted-foreground" dir="ltr">{payment.sender_phone ?? '—'}</td>
                   <td className="px-4 py-3 text-muted-foreground">{fmtDateTime(payment.created_at)}</td>
+                  <td className="px-4 py-3">
+                    {payment.status === 'paid'
+                      ? <a href={`#/invoice/${payment.id}`} className="text-[11px] font-semibold text-primary hover:underline">فاتورة</a>
+                      : <span className="text-[11px] text-muted-foreground">—</span>}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -94,6 +100,9 @@ export function ClinicPayments() {
                 <span aria-hidden="true">·</span>
                 <span>{fmtDateTime(payment.created_at)}</span>
               </div>
+              {payment.status === 'paid' && (
+                <a href={`#/invoice/${payment.id}`} className="mt-1.5 inline-flex text-[11px] font-semibold text-primary hover:underline">عرض الفاتورة</a>
+              )}
             </li>
           ))}
         </ul>

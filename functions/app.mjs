@@ -19,6 +19,14 @@ const USERNAME_RE = /^[a-z0-9][a-z0-9._-]{2,31}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+// Printed on every payment invoice.
+const INVOICE_ISSUER = {
+  name: 'د. هالة رشوان',
+  title: 'صيدلانية — أخصائية تغذية علاجية',
+  phone: '01022972812',
+  email: 'halarashwan999@gmail.com',
+};
+
 const fail = (code, status = 400) => { throw new AppError(code, status); };
 const isUuid = (value) => typeof value === 'string' && UUID_RE.test(value);
 
@@ -734,6 +742,44 @@ export function application({ db }) {
     return json({ payments, subscription: subs.active, latest_subscription: subs.latest, pricing: PRICING });
   }
 
+  // A printable invoice for one confirmed payment. The number is the payment's
+  // position among the confirmed payments (oldest first), so confirming the same
+  // payment twice always returns the same number: numbers never repeat or skip.
+  async function paymentInvoice(id, request) {
+    if (!isUuid(id)) fail('not_found', 404);
+    const viewer = await requireUserRow(request);
+    const found = rows(await db.from('payments').select(`id,user_id,${PAYMENT_COLUMNS}`).eq('id', id).limit(1));
+    if (found.length !== 1) fail('not_found', 404);
+    const payment = found[0];
+    if (viewer.role !== 'dietitian' && viewer.id !== payment.user_id) fail('not_found', 404);
+    if (payment.status !== 'paid' || !payment.paid_at) fail('invoice_not_ready', 409);
+
+    const paid = rows(await db.from('payments').select('id,paid_at').eq('status', 'paid').limit(2000));
+    const ordered = paid.slice().sort((a, b) => {
+      const at = String(a.paid_at);
+      const bt = String(b.paid_at);
+      if (at === bt) return a.id < b.id ? -1 : 1;
+      return at < bt ? -1 : 1;
+    });
+    const number = ordered.findIndex((item) => item.id === payment.id) + 1;
+    if (number < 1) fail('invoice_not_ready', 409);
+
+    const patient = rows(await db.from('users').select('id,name,email,phone').eq('id', payment.user_id).limit(1))[0] ?? null;
+    const subs = rows(await db.from('subscriptions')
+      .select('id,kind,starts_at,ends_at,amount,status,payment_id')
+      .eq('payment_id', payment.id).limit(1));
+
+    return json({
+      number,
+      issued_at: payment.paid_at,
+      payment,
+      patient,
+      subscription: subs[0] ?? null,
+      issuer: INVOICE_ISSUER,
+      pricing: PRICING[payment.kind] ?? null,
+    });
+  }
+
   async function ensureSubscription(user, payment) {
     if (payment.kind === 'consultation') return null;
     const existing = rows(await db.from('subscriptions').select('id')
@@ -1264,6 +1310,8 @@ export function application({ db }) {
       if (path === '/api/appointments' && method === 'GET') return listAppointments(requireActivated(await requireUserRow(request)));
       if (path === '/api/appointments' && method === 'POST') return addAppointment(request, requireActivated(await requireUserRow(request)));
       if (path === '/api/billing' && method === 'GET') return billing(request, await requireUserRow(request));
+      const invoicePath = path.match(/^\/api\/invoices\/([0-9a-f-]{36})$/);
+      if (invoicePath && isUuid(invoicePath[1]) && method === 'GET') return paymentInvoice(invoicePath[1], request);
       if (path === '/api/billing/proof' && method === 'POST') return submitPaymentProof(request, await requireUserRow(request));
 
       if (path === '/api/admin/summary' && method === 'GET') return adminSummary(request);
