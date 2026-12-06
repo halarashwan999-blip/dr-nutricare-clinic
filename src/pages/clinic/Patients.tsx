@@ -62,7 +62,7 @@ export function ClinicPatients() {
                         <p className="text-sm font-semibold">{patient.name}</p>
                         {patient.subscription ? <Badge tone="green">اشتراك {daysLeft(patient.subscription.ends_at)} يوم</Badge> : <Badge tone="amber">بدون اشتراك</Badge>}
                       </div>
-                      <p className="mt-0.5 truncate text-[11px] text-muted-foreground" dir="ltr">{patient.email}</p>
+                      <p className="mt-0.5 break-all text-[11px] text-muted-foreground" dir="ltr">{patient.email}</p>
                       <div className="mt-1 flex flex-wrap items-center gap-1.5">
                         {conditions.slice(0, 4).map((id) => <span key={id} className="rounded-full bg-secondary/70 px-2 py-0.5 text-[10px] text-secondary-foreground">{CONDITION_LABELS[id]}</span>)}
                       </div>

@@ -42,7 +42,7 @@ export function ClinicPayments() {
       {loading && !data ? <LoadingBlock /> : !data || data.payments.length === 0 ? (
         <p className="text-xs text-muted-foreground">لا توجد مدفوعات مسجلة.</p>
       ) : (
-        <div className="card-soft overflow-x-auto">
+        <div className="card-soft hidden overflow-x-auto sm:block">
           <table className="w-full min-w-[760px] text-right text-xs">
             <thead>
               <tr className="border-b border-border text-[11px] text-muted-foreground">
@@ -74,6 +74,29 @@ export function ClinicPayments() {
             </tbody>
           </table>
         </div>
+      )}
+
+      {data && data.payments.length > 0 && (
+        <ul className="card-soft divide-y divide-border/60 sm:hidden">
+          {data.payments.map((payment) => (
+            <li key={payment.id} className="px-4 py-3">
+              <div className="flex items-center justify-between gap-2">
+                <a href={`#/clinic/patients/${payment.user_id}`} className="text-sm font-semibold">{payment.patient?.name ?? 'مريض'}</a>
+                <Badge tone={statusTone[payment.status] ?? 'slate'}>{PAYMENT_STATUS_LABELS[payment.status] ?? payment.status}</Badge>
+              </div>
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                {PAYMENT_LABELS[payment.kind]} · <span className="font-semibold text-foreground">{fmtMoney(payment.amount)}</span>
+              </p>
+              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-muted-foreground">
+                <span dir="ltr" className="font-mono">{payment.reference}</span>
+                <span aria-hidden="true">·</span>
+                <span dir="ltr" className="font-mono">{payment.sender_phone ?? '—'}</span>
+                <span aria-hidden="true">·</span>
+                <span>{fmtDateTime(payment.created_at)}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );

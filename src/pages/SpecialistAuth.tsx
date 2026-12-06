@@ -83,7 +83,7 @@ export function SpecialistAuth({ mode }: { mode: 'login' | 'register' }) {
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_8%,rgba(52,211,153,0.18),transparent_45%),radial-gradient(circle_at_88%_92%,rgba(16,185,129,0.14),transparent_42%)]"
       />
       <div className="relative mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-4 py-6 sm:px-6 lg:px-8">
-        <header className="flex items-center justify-between gap-3">
+        <header className="site-bar flex items-center justify-between gap-3">
           <a href="#/clinic/login" className="flex items-center gap-3" aria-label="بوابة أخصائي التغذية">
             <span className="flex size-10 items-center justify-center rounded-2xl border border-emerald-300/30 bg-emerald-400/10 text-emerald-300">
               <Stethoscope className="size-5" />

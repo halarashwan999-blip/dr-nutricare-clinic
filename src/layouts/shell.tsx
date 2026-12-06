@@ -120,7 +120,7 @@ function MobileHeader({ nav, path }: { nav: NavItem[]; path: string }) {
   const isDietitian = user?.role === 'dietitian';
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur lg:hidden">
-      <div className="flex items-center justify-between px-4 py-3">
+      <div className="site-bar flex items-center justify-between px-4 py-3">
         <Logo />
         <div className="flex items-center gap-2">
           <LangSwitch />

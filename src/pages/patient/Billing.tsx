@@ -108,7 +108,7 @@ export function PatientBilling() {
         {billing.loading && !billing.data ? <LoadingBlock /> : payments.length === 0 ? (
           <EmptyState icon={<ReceiptText className="size-5" />} title="لا توجد مدفوعات بعد" description="أول تحويل ترسله سيظهر هنا مع رقم العملية وحالته." />
         ) : (
-          <div className="-mx-1 overflow-x-auto">
+          <div className="-mx-1 hidden overflow-x-auto sm:block">
             <table className="table-clean w-full min-w-[620px] text-sm">
               <thead>
                 <tr><th>التاريخ</th><th>الباقة</th><th>المبلغ</th><th>الطريقة</th><th>الحالة</th><th>رقم العملية</th></tr>
@@ -127,6 +127,21 @@ export function PatientBilling() {
               </tbody>
             </table>
           </div>
+        )}
+
+        {payments.length > 0 && (
+          <ul className="divide-y divide-border/60 sm:hidden">
+            {payments.map((payment) => (
+              <li key={payment.id} className="py-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-semibold">{PAYMENT_LABELS[payment.kind]} · {fmtMoney(payment.amount)}</p>
+                  <Badge tone={statusTone[payment.status] ?? 'slate'}>{PAYMENT_STATUS_LABELS[payment.status] ?? payment.status}</Badge>
+                </div>
+                <p className="mt-1 text-[11px] text-muted-foreground">{fmtDateTime(payment.created_at)}</p>
+                <p className="mt-0.5 text-[10px] text-muted-foreground" dir="ltr">{payment.reference}</p>
+              </li>
+            ))}
+          </ul>
         )}
       </SectionCard>
 

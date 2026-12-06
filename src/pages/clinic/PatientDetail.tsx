@@ -198,7 +198,7 @@ export function ClinicPatientDetail({ id }: { id: string }) {
             {subscription ? <Badge tone="green">اشتراك نشط · {daysLeft(subscription.ends_at)} يوم</Badge> : <Badge tone="amber">بدون اشتراك نشط</Badge>}
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
-            <span dir="ltr">{patient.email}</span>
+            <span dir="ltr" className="break-all">{patient.email}</span>
             {patient.phone && <span dir="ltr">{patient.phone}</span>}
             <span>{patient.gender === 'female' ? 'أنثى' : patient.gender === 'male' ? 'ذكر' : 'النوع غير محدد'}</span>
             <span>{ageFromYear(patient.birth_year)}</span>

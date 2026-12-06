@@ -225,6 +225,37 @@
   }
 }
 
+/* ---- Phones: header rows ------------------------------------------------ */
+/* The brand, the language switch and the header buttons share one row on a
+   desktop screen. On a phone that row is wider than the screen, so the
+   buttons drop onto a second line instead of pushing the page sideways. */
+@media (max-width: 640px) {
+  .site-bar {
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+  }
+
+  .site-bar > :last-child {
+    margin-inline-start: auto;
+  }
+
+  .site-bar .brand-name {
+    font-size: 0.9375rem;
+  }
+
+  /* A grid column that holds a card should shrink with the screen instead of
+     forcing the page wider than the phone. */
+  main .grid > * {
+    min-width: 0;
+  }
+}
+
+/* A long unbroken string (an email, a link, a code) wraps instead of
+   pushing its box wider than the phone screen. */
+body {
+  overflow-wrap: break-word;
+}
+
 @media print {
   @page { margin: 14mm; }
   body { background: #fff; color: #111; }
