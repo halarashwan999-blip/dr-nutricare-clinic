@@ -1,4 +1,4 @@
-/* Dr. NutriCare Clinic — service worker.
+/* NutriCare — service worker.
    Rules, in order of importance:
    1. The site itself is never served stale: every page load goes to the network
       first and only falls back to the cached copy when the phone is offline.

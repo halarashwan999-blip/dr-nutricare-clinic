@@ -4,9 +4,9 @@ export const CONTACT = {
   phone: '01022972812',
   phoneIntl: '+201022972812',
   email: 'halarashwan999@gmail.com',
-  whatsapp: 'https://wa.me/201022972812?text=' + encodeURIComponent('مرحبًا هالة، أرغب في الاستفسار عن متابعة التغذية العلاجية من خلال موقع Dr. NutriCare Clinic.'),
+  whatsapp: 'https://wa.me/201022972812?text=' + encodeURIComponent('مرحبًا هالة، أرغب في الاستفسار عن متابعة التغذية العلاجية من خلال موقع NutriCare.'),
   whatsappShort: 'https://wa.me/201022972812',
-  emailLink: 'mailto:halarashwan999@gmail.com?subject=' + encodeURIComponent('استفسار عن متابعة تغذية علاجية — Dr. NutriCare Clinic'),
+  emailLink: 'mailto:halarashwan999@gmail.com?subject=' + encodeURIComponent('استفسار عن متابعة تغذية علاجية — NutriCare'),
 };
 
 export const WALLET = {

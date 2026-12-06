@@ -1,5 +1,5 @@
 import {
-  ArrowLeft, Check, CreditCard, Mail, MessageCircle, ShieldCheck, Sparkles, Stethoscope, Video,
+  ArrowLeft, BookOpen, Check, CreditCard, HeartHandshake, Mail, MessageCircle, Repeat, ShieldCheck, Sparkles, Stethoscope, UserRound, Video, Wallet,
 } from 'lucide-react';
 import { useSession } from '@/session';
 import { useCatalog } from '@/catalog';
@@ -17,6 +17,15 @@ const fallbackPrices: Record<PaymentKind, { amount: number; label: string; note:
   monthly: { amount: 500, label: 'متابعة شهرية', note: 'متابعة أونلاين لمدة 30 يومًا', days: 30 },
   quarter: { amount: 1250, label: 'خطة 3 شهور', note: 'خصم 250 ج.م عن الدفع الشهري', days: 90 },
 };
+
+const WHY_ITEMS = [
+  { Icon: Wallet, text: 'دفع إلكتروني عبر فودافون كاش' },
+  { Icon: UserRound, text: 'خطط غذائية فردية' },
+  { Icon: Video, text: 'متابعة عن بُعد بدون زيارات حضورية' },
+  { Icon: Repeat, text: 'تدريب على العادات' },
+  { Icon: BookOpen, text: 'تثقيف غذائي' },
+  { Icon: HeartHandshake, text: 'الحالات الطبية تُحوَّل إلى طبيب' },
+];
 
 function scrollTo(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -112,6 +121,18 @@ export function LandingPage() {
           </div>
         </section>
 
+        <section id="why" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-12 sm:px-6 lg:pt-16">
+          <h2 className="text-center text-2xl font-bold tracking-tight sm:text-3xl">ليه تشترك معانا؟</h2>
+          <ul className="mx-auto mt-6 grid max-w-3xl gap-3 sm:grid-cols-2">
+            {WHY_ITEMS.map(({ Icon, text }) => (
+              <li key={text} className="card-soft flex items-center gap-3 px-4 py-3 text-sm font-medium">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-secondary text-primary"><Icon className="size-5" aria-hidden="true" /></span>
+                <span className="leading-6">{text}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
         <section id="pricing" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-14 sm:px-6 lg:py-16">
           <div className="mx-auto max-w-2xl text-center">
             <Badge tone="amber"><CreditCard className="size-3.5" /> أسعار واضحة</Badge>
@@ -199,7 +220,7 @@ export function LandingPage() {
             <div className="flex items-center gap-2.5">
               <BrandMark />
               <div>
-                <p className="font-bold" dir="ltr">Dr. NutriCare Clinic</p>
+                <p className="font-bold" dir="ltr">NutriCare</p>
                 <p className="text-[10px] text-muted-foreground">تغذية علاجية ومتابعة أونلاين</p>
               </div>
             </div>
@@ -228,7 +249,7 @@ export function LandingPage() {
           </div>
         </div>
         <div className="border-t border-border/70 px-4 py-4 text-center text-[11px] text-muted-foreground">
-          © {new Date().getFullYear()} <span dir="ltr">Dr. NutriCare Clinic</span> — جميع الحقوق محفوظة.
+          © {new Date().getFullYear()} <span dir="ltr">NutriCare</span> — جميع الحقوق محفوظة.
         </div>
       </footer>
     </div>

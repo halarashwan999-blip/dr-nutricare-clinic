@@ -88,7 +88,7 @@ export function SpecialistAuth({ mode }: { mode: 'login' | 'register' }) {
               <Stethoscope className="size-5" />
             </span>
             <span className="leading-tight">
-              <span className="block text-sm font-bold text-white" dir="ltr">Dr. NutriCare Clinic</span>
+              <span className="block text-sm font-bold text-white" dir="ltr">NutriCare</span>
               <span className="block text-[10px] text-emerald-200/60">بوابة أخصائية التغذية</span>
             </span>
           </a>

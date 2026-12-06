@@ -132,7 +132,7 @@ export function AboutPage() {
           <div className="flex items-center gap-2.5">
             <BrandMark />
             <div>
-              <p className="font-bold" dir="ltr">Dr. NutriCare Clinic</p>
+              <p className="font-bold" dir="ltr">NutriCare</p>
               <p className="text-[10px] text-muted-foreground">تغذية علاجية ومتابعة أونلاين</p>
             </div>
           </div>
@@ -144,7 +144,7 @@ export function AboutPage() {
           </div>
         </div>
         <div className="border-t border-border/70 px-4 py-4 text-center text-[11px] text-muted-foreground">
-          © {new Date().getFullYear()} <span dir="ltr">Dr. NutriCare Clinic</span> — جميع الحقوق محفوظة.
+          © {new Date().getFullYear()} <span dir="ltr">NutriCare</span> — جميع الحقوق محفوظة.
         </div>
       </footer>
     </div>

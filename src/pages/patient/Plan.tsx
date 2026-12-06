@@ -50,7 +50,7 @@ export function PatientPlan() {
           {data.reviewed && (
             <div className="hidden items-center justify-between border-b-2 border-primary pb-3 print:flex">
               <div>
-                <p className="font-bold"><span dir="ltr">Dr. NutriCare Clinic</span> — تغذية علاجية ومتابعة أونلاين</p>
+                <p className="font-bold"><span dir="ltr">NutriCare</span> — تغذية علاجية ومتابعة أونلاين</p>
                 <p className="text-xs">خطة غذائية معتمدة للمريض: {user.name}</p>
               </div>
               <p className="text-xs">تاريخ الاعتماد: {fmtDate(data.plan.published_at ?? data.plan.created_at)}</p>
