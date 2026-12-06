@@ -59,7 +59,7 @@ export function PatientActivation() {
           <h1 className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">أهلًا {user?.name} — حسابك بانتظار تفعيل الدفع</h1>
           <p className="mx-auto mt-2 max-w-xl text-sm leading-7 text-muted-foreground">
             للدخول إلى المتابعة الكاملة (سجل الطعام، القياسات، الخطة الغذائية، والمواعيد) حوّلي قيمة الباقة على فودافون كاش
-            ثم أرسلي رقم العملية هنا. تُراجع الدكتورة التحويل وتُفعّل حسابك يدويًا بعد التأكد.
+            ثم أرسلي رقم العملية هنا. تُراجع الأخصائية التحويل وتُفعّل حسابك يدويًا بعد التأكد.
           </p>
         </div>
 
@@ -82,7 +82,7 @@ export function PatientActivation() {
         {pending ? (
           <SectionCard
             title="تحويلك قيد المراجعة"
-            description="لا حاجة لإرسال تحويل جديد. يُفعّل الحساب فور تأكيد الدكتورة."
+            description="لا حاجة لإرسال تحويل جديد. يُفعّل الحساب فور تأكيد الأخصائية."
             action={<button type="button" onClick={() => billing.reload()} className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"><RefreshCw className="size-3.5" /> تحديث</button>}
           >
             <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">

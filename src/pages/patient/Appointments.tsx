@@ -71,7 +71,7 @@ export function PatientAppointments() {
         <Badge tone="green"><Video className="size-3.5" /> متابعة إلكترونية فقط</Badge>
       </header>
 
-      <Alert tone="blue" title="لا توجد زيارات للعيادة">
+      <Alert tone="blue" title="بدون زيارات حضورية">
         كل المتابعات تُجرى أونلاين عبر رابط مكالمة يضيفه الأخصائي بعد تأكيد الموعد. تأكد من توفر اتصال إنترنت هادئ قبل الموعد بخمس دقائق.
       </Alert>
 

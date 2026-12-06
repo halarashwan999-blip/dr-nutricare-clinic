@@ -21,8 +21,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 // Printed on every payment invoice.
 const INVOICE_ISSUER = {
-  name: 'د. هالة رشوان',
-  title: 'صيدلانية — أخصائية تغذية علاجية',
+  name: 'هالة رشوان',
+  title: 'أخصائية تغذية علاجية مقيدة بجدول الأخصائيين بنقابة الصيادلة',
   phone: '01022972812',
   email: 'halarashwan999@gmail.com',
 };
@@ -866,7 +866,7 @@ export function application({ db }) {
     return json({
       payment: stored,
       message: created
-        ? 'تم إرسال إثبات التحويل. سيُفعّل حسابك بعد التأكد من التحويل من قبل د. هالة.'
+        ? 'تم إرسال إثبات التحويل. سيُفعّل حسابك بعد التأكد من التحويل من قبل الأخصائية.'
         : 'طلب التحويل مسجل بالفعل وهو قيد المراجعة.',
     }, created ? 201 : 200);
   }

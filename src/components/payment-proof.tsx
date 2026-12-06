@@ -158,7 +158,7 @@ export function PaymentProofForm({
       </Button>
       <p className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
         <Badge tone="slate">مراجعة يدوية</Badge>
-        يُفعّل الحساب فقط بعد تأكيد استلام المبلغ من الدكتورة.
+        يُفعّل الحساب فقط بعد تأكيد استلام المبلغ من الأخصائية.
       </p>
     </form>
   );

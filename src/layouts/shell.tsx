@@ -99,7 +99,7 @@ function Sidebar({ nav, path }: { nav: NavItem[]; path: string }) {
         <Avatar name={user?.name ?? '؟'} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">{user?.name}</p>
-          <p className="truncate text-[11px] text-muted-foreground">{isPatient ? 'متابعة أونلاين' : 'أخصائي تغذية علاجية'}</p>
+          <p className="truncate text-[11px] text-muted-foreground">{isPatient ? 'متابعة أونلاين' : 'أخصائية تغذية علاجية'}</p>
         </div>
         <button
           type="button"
@@ -173,7 +173,7 @@ function Shell({ nav, path, children, footerNote }: { nav: NavItem[]; path: stri
 
 export function PatientShell({ path, children }: { path: string; children: ReactNode }) {
   return (
-    <Shell nav={patientNav} path={path} footerNote="المتابعة إلكترونية بالكامل من خلال الموقع — لا توجد زيارات للعيادة.">
+    <Shell nav={patientNav} path={path} footerNote="المتابعة إلكترونية بالكامل من خلال الموقع — بدون زيارات حضورية.">
       {children}
     </Shell>
   );
@@ -181,7 +181,7 @@ export function PatientShell({ path, children }: { path: string; children: React
 
 export function ClinicShell({ path, children }: { path: string; children: ReactNode }) {
   return (
-    <Shell nav={clinicNav} path={path} footerNote="لوحة أخصائي التغذية العلاجية — البيانات المعروضة تخص المرضى المسجلين على المنصة.">
+    <Shell nav={clinicNav} path={path} footerNote="لوحة أخصائية التغذية العلاجية — البيانات المعروضة تخص المرضى المسجلين على المنصة.">
       {children}
     </Shell>
   );

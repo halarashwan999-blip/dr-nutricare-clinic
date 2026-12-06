@@ -52,7 +52,7 @@ export function ClinicOverview() {
     <div className="space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Activity className="size-3.5" /> لوحة أخصائي التغذية العلاجية</p>
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Activity className="size-3.5" /> لوحة أخصائية التغذية العلاجية</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">مرحبًا {user?.name ?? ''}</h1>
           <p className="mt-1 text-xs text-muted-foreground sm:text-sm">نظرة سريعة على المرضى والمواعيد والاستفسارات قبل كل متابعة.</p>
         </div>

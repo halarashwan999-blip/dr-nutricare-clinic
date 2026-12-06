@@ -133,14 +133,14 @@ export function AboutPage() {
             <BrandMark />
             <div>
               <p className="font-bold" dir="ltr">Dr. NutriCare Clinic</p>
-              <p className="text-[10px] text-muted-foreground">عيادة تغذية علاجية أونلاين</p>
+              <p className="text-[10px] text-muted-foreground">تغذية علاجية ومتابعة أونلاين</p>
             </div>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
             <a href="#/" className="hover:text-foreground">الرئيسية</a>
             <a href="#/register" className="hover:text-foreground">التسجيل</a>
             <a href="#/login" className="hover:text-foreground">دخول المرضى</a>
-            <a href="#/clinic/login" className="hover:text-foreground">بوابة أخصائي التغذية</a>
+            <a href="#/clinic/login" className="hover:text-foreground">بوابة أخصائية التغذية</a>
           </div>
         </div>
         <div className="border-t border-border/70 px-4 py-4 text-center text-[11px] text-muted-foreground">

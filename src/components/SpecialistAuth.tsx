@@ -83,13 +83,13 @@ export function SpecialistAuth({ mode }: { mode: 'login' | 'register' }) {
       />
       <div className="relative mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-4 py-6 sm:px-6 lg:px-8">
         <header className="flex items-center justify-between gap-3">
-          <a href="#/clinic/login" className="flex items-center gap-3" aria-label="بوابة أخصائي التغذية">
+          <a href="#/clinic/login" className="flex items-center gap-3" aria-label="بوابة أخصائية التغذية">
             <span className="flex size-10 items-center justify-center rounded-2xl border border-emerald-300/30 bg-emerald-400/10 text-emerald-300">
               <Stethoscope className="size-5" />
             </span>
             <span className="leading-tight">
               <span className="block text-sm font-bold text-white" dir="ltr">Dr. NutriCare Clinic</span>
-              <span className="block text-[10px] text-emerald-200/60">بوابة أخصائي التغذية</span>
+              <span className="block text-[10px] text-emerald-200/60">بوابة أخصائية التغذية</span>
             </span>
           </a>
           <span className="hidden items-center gap-1.5 rounded-full border border-emerald-300/25 bg-emerald-400/10 px-3 py-1 text-[10px] font-semibold text-emerald-200 sm:inline-flex">
@@ -104,7 +104,7 @@ export function SpecialistAuth({ mode }: { mode: 'login' | 'register' }) {
               <span className="block text-emerald-300">منفصلة عن بوابة المرضى</span>
             </h1>
             <p className="mt-4 max-w-md text-sm leading-7 text-emerald-100/60">
-              هذه الصفحة مخصصة لأخصائي التغذية فقط. ادخل باسم المستخدم وكلمة المرور، ثم راجع ملفات المرضى واعتمد الخطط الغذائية وحدد المواعيد.
+              هذه الصفحة مخصصة للأخصائية فقط. ادخل باسم المستخدم وكلمة المرور، ثم راجع ملفات المرضى واعتمد الخطط الغذائية وحدد المواعيد.
             </p>
             <ul className="mt-8 space-y-4">
               {portalNotes.map((note) => (
@@ -224,7 +224,7 @@ export function SpecialistAuth({ mode }: { mode: 'login' | 'register' }) {
             </form>
 
             <p className="mx-auto mt-4 max-w-md text-center text-[10px] leading-5 text-emerald-200/40">
-              هذه البوابة مخصصة لأخصائي التغذية المعتمد فقط. المرضى يدخلون من بوابتهم المستقلة.
+              هذه البوابة مخصصة للأخصائية المعتمد فقط. المرضى يدخلون من بوابتهم المستقلة.
             </p>
           </section>
         </main>

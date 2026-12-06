@@ -50,7 +50,7 @@ export function PatientPlan() {
           {data.reviewed && (
             <div className="hidden items-center justify-between border-b-2 border-primary pb-3 print:flex">
               <div>
-                <p className="font-bold"><span dir="ltr">Dr. NutriCare Clinic</span> — عيادة تغذية علاجية أونلاين</p>
+                <p className="font-bold"><span dir="ltr">Dr. NutriCare Clinic</span> — تغذية علاجية ومتابعة أونلاين</p>
                 <p className="text-xs">خطة غذائية معتمدة للمريض: {user.name}</p>
               </div>
               <p className="text-xs">تاريخ الاعتماد: {fmtDate(data.plan.published_at ?? data.plan.created_at)}</p>
@@ -61,7 +61,7 @@ export function PatientPlan() {
             <div className="flex flex-col gap-4 bg-primary px-5 py-5 text-primary-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <div>
                 <p className="text-[11px] opacity-75">
-                  {data.reviewed ? 'خطة معتمدة من أخصائي التغذية' : data.awaiting_review ? 'نسخة قيد المراجعة' : 'خطة أساسية حسب الحالة'}
+                  {data.reviewed ? 'خطة معتمدة من أخصائية التغذية' : data.awaiting_review ? 'نسخة قيد المراجعة' : 'خطة أساسية حسب الحالة'}
                 </p>
                 <h2 className="mt-1 text-xl font-bold sm:text-2xl">{data.plan.title}</h2>
                 {data.plan.created_at && <p className="mt-1 text-[11px] opacity-75">آخر تحديث: {fmtDate(data.plan.created_at)}</p>}

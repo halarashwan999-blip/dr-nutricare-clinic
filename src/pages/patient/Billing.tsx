@@ -46,7 +46,7 @@ export function PatientBilling() {
       {pending && (
         <Alert tone="amber" title="لديك تحويل قيد المراجعة">
           {PAYMENT_LABELS[pending.kind]} · {fmtMoney(pending.amount)} · رقم العملية <span className="font-mono" dir="ltr">{pending.reference}</span>
-          {' '}— يُفعّل الاشتراك بعد تأكيد الدكتورة.
+          {' '}— يُفعّل الاشتراك بعد تأكيد الأخصائية.
         </Alert>
       )}
 
@@ -100,7 +100,7 @@ export function PatientBilling() {
         </div>
         <p className="mt-3 text-[11px] leading-6 text-muted-foreground">
           <Wallet className="ml-1 inline size-3.5 text-emerald-700" />
-          بعد التحويل أدخل رقم العملية ورقم محفظتك، ثم تنتظر تأكيد الدكتورة لتفعيل الباقة. الاستشارة الأولى لا تشمل فترة متابعة.
+          بعد التحويل أدخل رقم العملية ورقم محفظتك، ثم تنتظر تأكيد الأخصائية لتفعيل الباقة. الاستشارة الأولى لا تشمل فترة متابعة.
         </p>
       </div>
 

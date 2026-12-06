@@ -12,7 +12,7 @@ export const CONDITION_IDS = CONDITIONS.map((item) => item.id);
 export const GENDERS = ['male', 'female'];
 
 export const PRICING = {
-  consultation: { amount: 150, label: 'استشارة أولى', note: 'زيارة تقييم واحدة أونلاين', days: 0 },
+  consultation: { amount: 150, label: 'استشارة أولى', note: 'جلسة تقييم واحدة أونلاين', days: 0 },
   monthly: { amount: 500, label: 'متابعة شهرية', note: 'متابعة كاملة لمدة 30 يومًا', days: 30 },
   quarter: { amount: 1250, label: 'خطة 3 شهور', note: 'خصم 250 جنيهًا عن الدفع الشهري', days: 90 },
 };

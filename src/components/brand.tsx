@@ -21,7 +21,7 @@ export function Logo({ compact = false, className }: { compact?: boolean; classN
       {!compact && (
         <span className="leading-tight">
           <span dir="ltr" className="brand-name block whitespace-nowrap text-base font-bold tracking-tight text-foreground">Dr. NutriCare Clinic</span>
-          <span className="block text-[10px] font-medium text-muted-foreground">عيادة تغذية علاجية أونلاين</span>
+          <span className="block text-[10px] font-medium text-muted-foreground">تغذية علاجية ومتابعة أونلاين</span>
         </span>
       )}
     </a>

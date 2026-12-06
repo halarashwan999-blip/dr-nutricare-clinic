@@ -103,10 +103,10 @@ export function InvoicePage({ id }: { id: string }) {
 
           <div className="mt-6 rounded-xl border border-border/70 px-4 py-3 text-[11px] leading-6 text-muted-foreground">
             <p>طريقة السداد: فودافون كاش · رقم العملية: <span dir="ltr" className="font-mono">{data.payment.reference}</span>{data.payment.sender_phone ? <> · من محفظة: <span dir="ltr" className="font-mono">{data.payment.sender_phone}</span></> : null}</p>
-            <p className="mt-1">هذه الفاتورة صادرة إلكترونيًا من عيادة Dr. NutriCare Clinic مقابل باقة المتابعة المذكورة أعلاه، ولا تُعد إيصالًا طبيًا.</p>
+            <p className="mt-1">هذه الفاتورة صادرة إلكترونيًا من Dr. NutriCare Clinic مقابل باقة المتابعة المذكورة أعلاه، ولا تُعد إيصالًا طبيًا.</p>
           </div>
 
-          <p className="mt-6 text-center text-[11px] text-muted-foreground">شكرًا لثقتك — د. هالة رشوان</p>
+          <p className="mt-6 text-center text-[11px] text-muted-foreground">شكرًا لثقتك — هالة رشوان</p>
         </div>
       )}
     </div>

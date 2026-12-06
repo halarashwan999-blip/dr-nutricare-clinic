@@ -58,7 +58,7 @@ export function ClinicAppointments() {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">المتابعات والمواعيد</h1>
-          <p className="mt-1 text-xs text-muted-foreground sm:text-sm">أكد المواعيد وأرسل رابط المتابعة الإلكترونية — لا توجد زيارات للعيادة.</p>
+          <p className="mt-1 text-xs text-muted-foreground sm:text-sm">أكد المواعيد وأرسل رابط المتابعة الإلكترونية — بدون زيارات حضورية.</p>
         </div>
         <Badge tone="green"><Video className="size-3.5" /> إلكترونية بالكامل</Badge>
       </header>

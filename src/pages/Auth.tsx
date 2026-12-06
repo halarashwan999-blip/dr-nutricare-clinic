@@ -15,7 +15,7 @@ import type { ConditionId } from '@/types';
 export const DECLINE_COPY = {
   title: 'نعتذر، لا نستطيع المتابعة معك عن بُعد',
   body: 'بناءً على الطول والوزن اللذين أدخلتهما، يزيد مؤشر كتلة الجسم (BMI) لديك على 40. هذه الحالة تحتاج إلى فحص وإشراف طبي مباشر، ولا تناسبها المتابعة الإلكترونية.',
-  referral: 'ننصحك بالتوجه إلى طبيب متخصص في علاج السمنة المفرطة لتقييم حالتك ووضع خطة علاج مناسبة لك.',
+  referral: 'ننصحك بالتوجه إلى طبيب متخصص في السمنة المفرطة لتقييم حالتك ووضع خطة مناسبة لك.',
   note: 'لم يتم إنشاء حساب ولم نحتفظ ببياناتك. إن كنت أخطأت في إدخال الطول أو الوزن يمكنك تعديلها.',
   edit: 'تعديل الطول والوزن',
   home: 'العودة للصفحة الرئيسية',
@@ -59,7 +59,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         const payload = await login(email.trim(), password);
         if (payload.user.role !== 'patient') {
           await logout();
-          setError('هذا حساب أخصائي تغذية. الدخول للأخصائي من بوابته المخصصة.');
+          setError('هذا حساب أخصائية تغذية. الدخول للأخصائي من بوابته المخصصة.');
           setBusy(false);
           return;
         }
@@ -145,9 +145,9 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             <img src="/images/online-followup.png" alt="جلسة متابعة تغذية علاجية أونلاين" className="aspect-[4/3] w-full object-cover" width={1536} height={1024} />
             <div className="p-6">
               <Badge tone="green"><Video className="size-3.5" /> المتابعة إلكترونية فقط</Badge>
-              <h2 className="mt-3 text-xl font-bold">عيادة تغذية علاجية من بيتك</h2>
+              <h2 className="mt-3 text-xl font-bold">متابعة تغذية علاجية من بيتك</h2>
               <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                أنشئ حسابك، احجز استشارتك، وتابع طعامك وقياساتك وخطتك الغذائية مع أخصائي التغذية — من خلال الموقع بالكامل.
+                أنشئ حسابك، احجز استشارتك، وتابع طعامك وقياساتك وخطتك الغذائية مع أخصائية التغذية — من خلال الموقع بالكامل.
               </p>
               <ul className="mt-4 space-y-2.5 text-xs text-muted-foreground">
                 {['سجل طعام وسعرات يومي', 'متابعة السكر والضغط والوزن', 'خطة غذائية لكل حالة', 'مواعيد ورابط متابعة داخل حسابك'].map((line) => (

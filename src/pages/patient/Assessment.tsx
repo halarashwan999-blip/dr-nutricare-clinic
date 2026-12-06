@@ -244,7 +244,7 @@ export function PatientAssessment() {
 
           <p className="flex items-start gap-2 rounded-2xl border border-border bg-card px-4 py-3 text-[11px] leading-5 text-muted-foreground">
             <Info className="mt-0.5 size-4 shrink-0 text-primary" />
-            التقييم إرشادي ويعتمد على البيانات المسجلة. القرار العلاجي النهائي للأخصائي وطبيبك المعالج.
+            التقييم إرشادي ويعتمد على البيانات المسجلة. القرار النهائي للأخصائية وطبيبك المعالج.
           </p>
 
           <div className="flex items-center justify-between rounded-2xl border border-border bg-card px-4 py-3 text-xs">

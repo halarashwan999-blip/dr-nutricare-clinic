@@ -77,8 +77,8 @@ export function LandingPage() {
                 بإشراف أخصائية
               </h1>
               <p className="mt-5 max-w-xl text-base leading-8 text-muted-foreground sm:text-lg">
-                عيادة تغذية علاجية أونلاين للسمنة والنحافة ومرضى القلب والضغط والسكري. سجّل حسابك،
-                حوّل قيمة الباقة على فودافون كاش، ويُفعّل حسابك بعد تأكيد التحويل.
+                متابعة تغذية علاجية أونلاين: تخطيط وجبات فردي، تدريب على العادات، وتثقيف غذائي للسمنة والنحافة
+                وحالات القلب والضغط والسكري. سجّل حسابك، حوّل قيمة الباقة على فودافون كاش، ويُفعّل حسابك بعد تأكيد التحويل.
               </p>
               <div className="mt-7 flex flex-wrap items-center gap-3">
                 <Button asChild size="lg" className="h-12 rounded-full px-7 text-base shadow-lg shadow-primary/20">
@@ -200,7 +200,7 @@ export function LandingPage() {
               <BrandMark />
               <div>
                 <p className="font-bold" dir="ltr">Dr. NutriCare Clinic</p>
-                <p className="text-[10px] text-muted-foreground">عيادة تغذية علاجية أونلاين</p>
+                <p className="text-[10px] text-muted-foreground">تغذية علاجية ومتابعة أونلاين</p>
               </div>
             </div>
           </div>
@@ -210,7 +210,7 @@ export function LandingPage() {
               <li><a href="#/about" className="hover:text-foreground">من نحن</a></li>
               <li><a href="#/register" className="hover:text-foreground">إنشاء حساب مريض</a></li>
               <li><a href="#/login" className="hover:text-foreground">تسجيل الدخول</a></li>
-              <li><a href="#/clinic/login" className="hover:text-foreground">بوابة أخصائي التغذية</a></li>
+              <li><a href="#/clinic/login" className="hover:text-foreground">بوابة أخصائية التغذية</a></li>
             </ul>
           </div>
           <div>
