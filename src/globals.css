@@ -263,7 +263,7 @@ body {
   main { max-width: none !important; padding: 0 !important; }
   .card-soft, .rounded-2xl, .rounded-xl { box-shadow: none !important; break-inside: avoid; }
   .card-soft { border-color: #d8d8d8 !important; }
-  .invoice-sheet { max-width: none !important; padding: 0 !important; box-shadow: none !important; }
+  .invoice-sheet, .plan-sheet { max-width: none !important; padding: 0 !important; box-shadow: none !important; }
   .invoice-sheet table { break-inside: avoid; }
   .print-plan { font-size: 11pt; }
   .print-plan a { color: #111; text-decoration: none; }

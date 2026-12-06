@@ -28,6 +28,7 @@ import { ClinicAppointments } from '@/pages/clinic/Appointments';
 import { ClinicPayments } from '@/pages/clinic/Payments';
 import { ClinicActivations } from '@/pages/clinic/Activations';
 import { InvoicePage } from '@/pages/Invoice';
+import { PlanPrintPage } from '@/pages/clinic/PlanPrint';
 import type { Role } from '@/types';
 
 function Guard({ role, children, allowPending = false }: { role: Role; children: ReactNode; allowPending?: boolean }) {
@@ -147,6 +148,15 @@ function Routes() {
           {path === '/clinic/appointments' && <ClinicAppointments />}
           {path === '/clinic/payments' && <ClinicPayments />}
         </ClinicShell>
+      </Guard>
+    );
+  }
+
+  const planPrintMatch = path.match(/^\/clinic\/patients\/([0-9a-f-]{36})\/plan-print$/);
+  if (planPrintMatch) {
+    return (
+      <Guard role="dietitian">
+        <PlanPrintPage id={planPrintMatch[1]} />
       </Guard>
     );
   }

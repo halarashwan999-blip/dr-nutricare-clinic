@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   Activity, ArrowRight, CalendarClock, CheckCircle2, ClipboardList, Droplets, HeartPulse, Mail,
-  MessageCircle, Phone, Plus, Ruler, Save, Scale, Target, Video, Wallet, XCircle,
+  MessageCircle, Phone, Plus, Printer, Ruler, Save, Scale, Target, Video, Wallet, XCircle,
 } from 'lucide-react';
 import { useApi } from '@/hooks';
 import { api, errorMessage } from '@/api';
@@ -211,6 +211,11 @@ export function ClinicPatientDetail({ id }: { id: string }) {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          {data.plan && (
+            <Button asChild variant="outline" size="sm" className="rounded-full text-xs">
+              <a href={`#/clinic/patients/${patient.id}/plan-print`}><Printer className="size-3.5" /> طباعة الخطة</a>
+            </Button>
+          )}
           <Button type="button" variant="outline" size="sm" className="rounded-full text-xs" disabled={resetBusy} onClick={resetPassword}>{resetBusy ? <Spinner /> : null} إعادة تعيين كلمة المرور</Button>
           {patient.phone && (
             <>
