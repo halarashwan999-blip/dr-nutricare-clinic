@@ -7,6 +7,7 @@ import { useApi } from '@/hooks';
 import { api, errorMessage } from '@/api';
 import { Alert, Badge, EmptyState, LoadingBlock, Modal, SectionCard, Spinner, StatCard } from '@/components/ui-kit';
 import { Button } from '@/components/ui/button';
+import { TestDataCleanup } from '@/components/test-data-cleanup';
 import {
   APPOINTMENT_LABELS, CONDITION_LABELS, fmtDateTime, fmtMoney, STATUS_LABELS,
 } from '@/utils';
@@ -141,6 +142,8 @@ export function ClinicOverview() {
           ليتم إرسالها إلى حساب المريض. لا تظهر الخطة للمريض إلا بعد الاعتماد.
         </p>
       </SectionCard>
+
+      <TestDataCleanup />
 
       <Modal
         open={Boolean(answering)}
