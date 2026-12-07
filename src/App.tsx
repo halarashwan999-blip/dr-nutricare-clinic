@@ -8,7 +8,6 @@ import { LoadingBlock } from '@/components/ui-kit';
 import { PatientShell, ClinicShell } from '@/layouts/shell';
 import { LandingPage } from '@/pages/Landing';
 import { CertificatesPage } from '@/pages/Certificates';
-import { ClinicCleanup } from '@/pages/clinic/Cleanup';
 import { AuthPage } from '@/pages/Auth';
 import { ForgotPasswordPage } from '@/pages/ForgotPassword';
 import { SpecialistAuth } from '@/pages/SpecialistAuth';
@@ -139,7 +138,7 @@ function Routes() {
     );
   }
 
-  if (path === '/clinic/overview' || path === '/clinic/activations' || path === '/clinic/patients' || path === '/clinic/appointments' || path === '/clinic/payments' || path === '/clinic/cleanup') {
+  if (path === '/clinic/overview' || path === '/clinic/activations' || path === '/clinic/patients' || path === '/clinic/appointments' || path === '/clinic/payments') {
     return (
       <Guard role="dietitian">
         <ClinicShell path={path}>
@@ -148,7 +147,6 @@ function Routes() {
           {path === '/clinic/patients' && <ClinicPatients />}
           {path === '/clinic/appointments' && <ClinicAppointments />}
           {path === '/clinic/payments' && <ClinicPayments />}
-          {path === '/clinic/cleanup' && <ClinicCleanup />}
         </ClinicShell>
       </Guard>
     );

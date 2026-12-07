@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { LayoutDashboard, UtensilsCrossed, Activity, ClipboardList, CreditCard, CalendarClock, UserRound, Users, Wallet, LogOut, Video, Sparkles, Ruler, MessageCircle, BadgeCheck, Trash2 } from 'lucide-react';
+import { LayoutDashboard, UtensilsCrossed, Activity, ClipboardList, CreditCard, CalendarClock, UserRound, Users, Wallet, LogOut, Video, Sparkles, Ruler, MessageCircle, BadgeCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useSession } from '@/session';
 import { Logo } from '@/components/brand';
@@ -32,7 +32,6 @@ const clinicNav: NavItem[] = [
   { href: '/clinic/patients', label: 'المرضى', icon: Users },
   { href: '/clinic/appointments', label: 'المتابعات', icon: CalendarClock },
   { href: '/clinic/payments', label: 'المدفوعات', icon: Wallet },
-  { href: '/clinic/cleanup', label: 'تنظيف بيانات الاختبار', icon: Trash2 },
 ];
 
 function isActive(path: string, href: string) {

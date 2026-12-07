@@ -1296,101 +1296,6 @@ export function application({ db }) {
     });
   }
 
-  // Temporary one-time cleanup for the trial data created while testing.
-  const TEST_DATA_TABLES = [
-    ['meal_logs', 'id'], ['vitals', 'id'], ['plans', 'id'], ['appointments', 'id'],
-    ['notifications', 'id'], ['notes', 'id'], ['questions', 'id'], ['inbody_reports', 'id'],
-    ['sessions', 'token_digest'],
-  ];
-
-  async function testDataSnapshot() {
-    const patients = rows(await db.from('users')
-      .select('id,email,name,condition,created_at,activated_at')
-      .eq('role', 'patient')
-      .order('created_at', { ascending: false })
-      .limit(200));
-    const patientIds = new Set(patients.map((patient) => patient.id));
-    const dependent = {};
-    for (const [table, key] of TEST_DATA_TABLES) {
-      const all = rows(await db.from(table).select(`${key},user_id`).limit(5000));
-      dependent[table] = all.filter((row) => patientIds.has(row.user_id)).length;
-    }
-    const subscriptions = rows(await db.from('subscriptions').select('id,user_id').limit(2000));
-    const payments = rows(await db.from('payments').select('id,user_id').limit(2000));
-    return { patients, dependent, subscriptions, payments };
-  }
-
-  async function adminTestDataPreview(request) {
-    await requireDietitian(request);
-    const snapshot = await testDataSnapshot();
-    return json({
-      patients: snapshot.patients.map((patient) => ({
-        id: patient.id,
-        email: patient.email,
-        name: patient.name,
-        condition: patient.condition ?? null,
-        created_at: patient.created_at,
-      })),
-      subscriptions: snapshot.subscriptions.length,
-      payments: snapshot.payments.length,
-      dependent_counts: snapshot.dependent,
-    });
-  }
-
-  async function adminPurgeTestData(request) {
-    await requireDietitian(request);
-    const body = await readJson(request);
-    if (!body || body.confirm !== 'DELETE') fail('confirmation_required');
-    const snapshot = await testDataSnapshot();
-    const patientIds = new Set(snapshot.patients.map((patient) => patient.id));
-    const deleted = {};
-    const failures = [];
-    const step = async (label, work) => {
-      try {
-        return await work();
-      } catch (error) {
-        failures.push(`${label}:${error?.code ?? error?.message ?? 'error'}`);
-        return 0;
-      }
-    };
-    for (const [table, key] of TEST_DATA_TABLES) {
-      deleted[table] = await step(table, async () => {
-        const all = rows(await db.from(table).select(`${key},user_id`).limit(5000));
-        const targets = all.filter((row) => patientIds.has(row.user_id));
-        for (const row of targets) await db.from(table).delete().eq(key, row[key]);
-        return targets.length;
-      });
-    }
-    deleted.subscriptions = await step('subscriptions', async () => {
-      for (const subscription of snapshot.subscriptions) await db.from('subscriptions').delete().eq('id', subscription.id);
-      return snapshot.subscriptions.length;
-    });
-    deleted.payments = await step('payments', async () => {
-      for (const payment of snapshot.payments) await db.from('payments').delete().eq('id', payment.id);
-      return snapshot.payments.length;
-    });
-    deleted.patients = await step('users', async () => {
-      let count = 0;
-      for (const patient of snapshot.patients) {
-        await db.from('users').delete().eq('id', patient.id);
-        count += 1;
-      }
-      return count;
-    });
-    const remaining = await testDataSnapshot().catch(() => null);
-    return json({
-      deleted,
-      failures,
-      remaining: remaining
-        ? {
-          patients: remaining.patients.length,
-          subscriptions: remaining.subscriptions.length,
-          payments: remaining.payments.length,
-        }
-        : null,
-    });
-  }
-
   async function dispatch(request) {
       requireTrustedWrite(request);
       const path = applicationPath(request);
@@ -1499,8 +1404,6 @@ export function application({ db }) {
       }
       if (path === '/api/admin/notifications' && method === 'GET') return adminNotifications(request);
       if (path === '/api/admin/notifications/read' && method === 'POST') return adminReadNotifications(request);
-      if (path === '/api/admin/test-data' && method === 'GET') return adminTestDataPreview(request);
-      if (path === '/api/admin/test-data/purge' && method === 'POST') return adminPurgeTestData(request);
 
       return errorJson('not_found', 404);
   }
