@@ -3,7 +3,7 @@ import { Award, ImageIcon, Stethoscope } from 'lucide-react';
 import { CREDENTIALS, PHOTO_SRC, CONTACT, ABOUT } from '@/site';
 import { Badge } from '@/components/ui-kit';
 
-export function DietitianPhoto() {
+export function DietitianPhoto({ card = true }: { card?: boolean }) {
   const [failed, setFailed] = useState(false);
   return (
     <div className="relative overflow-hidden rounded-[2rem] border border-border bg-card shadow-xl">
@@ -17,6 +17,7 @@ export function DietitianPhoto() {
       ) : (
         <img src={PHOTO_SRC} alt={`${CONTACT.name} — ${CONTACT.title}`} className="aspect-[4/5] w-full object-cover" width={900} height={1125} onError={() => setFailed(true)} />
       )}
+      {card && (
       <div className="absolute inset-x-3 bottom-3 rounded-2xl bg-card/95 px-4 py-3 shadow-lg backdrop-blur">
         <p className="text-sm font-bold">{CONTACT.name}</p>
         <p className="text-[11px] text-muted-foreground">{CONTACT.title}</p>
@@ -25,6 +26,7 @@ export function DietitianPhoto() {
           <Badge tone="amber"><Award className="size-3" /> خبرة 10 سنوات</Badge>
         </div>
       </div>
+      )}
     </div>
   );
 }
@@ -64,9 +66,6 @@ export function CredentialsSection() {
       <div className="mx-auto max-w-2xl text-center">
         <Badge tone="amber"><Award className="size-3.5" /> مؤهلات واعتمادات</Badge>
         <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">شهادات واعتماد مهني</h2>
-        <p className="mt-3 text-sm leading-7 text-muted-foreground sm:text-base">
-          بكالوريوس العلوم الصيدلانية من جامعة أسيوط (2007)، ودبلومات وتدريبات متخصصة في التغذية العلاجية، وقيد رسمي بجدول الأخصائيين في نقابة صيادلة مصر.
-        </p>
       </div>
       <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {CREDENTIALS.map((credential) => <CredentialCard key={credential.title} credential={credential} />)}

@@ -4,6 +4,7 @@ import {
 import { useSession } from '@/session';
 import { useCatalog } from '@/catalog';
 import { Logo, BrandMark } from '@/components/brand';
+import { AboutIntroSection } from '@/components/about-intro';
 import { Badge } from '@/components/ui-kit';
 import { Button } from '@/components/ui/button';
 import { CONTACT } from '@/site';
@@ -20,8 +21,9 @@ const fallbackPrices: Record<PaymentKind, { amount: number; label: string; note:
 
 const WHY_ITEMS = [
   { Icon: Wallet, text: 'دفع إلكتروني عبر فودافون كاش' },
+  { Icon: Stethoscope, text: 'بإشراف أخصائية متخصصة في التغذية العلاجية' },
   { Icon: UserRound, text: 'خطط غذائية فردية' },
-  { Icon: Video, text: 'متابعة عن بُعد بدون زيارات حضورية' },
+  { Icon: Video, text: 'متابعة عن بُعد' },
   { Icon: Repeat, text: 'تدريب على العادات' },
   { Icon: BookOpen, text: 'تثقيف غذائي' },
   { Icon: HeartHandshake, text: 'الحالات الطبية تُحوَّل إلى طبيب' },
@@ -44,6 +46,7 @@ export function LandingPage() {
           <Logo />
           <nav className="hidden items-center gap-6 text-sm font-medium text-muted-foreground md:flex" aria-label="روابط الموقع">
             <a href="#/about" className="hover:text-foreground">من نحن</a>
+            <a href="#/certificates" className="hover:text-foreground">الشهادات والاعتمادات</a>
             <button type="button" onClick={() => scrollTo('pricing')} className="hover:text-foreground">الأسعار</button>
             <button type="button" onClick={() => scrollTo('contact')} className="hover:text-foreground">تواصل</button>
           </nav>
@@ -131,6 +134,10 @@ export function LandingPage() {
               </li>
             ))}
           </ul>
+        </section>
+
+        <section id="about-me" className="scroll-mt-20">
+          <AboutIntroSection compact showIntro={false} />
         </section>
 
         <section id="pricing" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-14 sm:px-6 lg:py-16">
@@ -229,9 +236,9 @@ export function LandingPage() {
             <p className="text-sm font-semibold">روابط سريعة</p>
             <ul className="mt-3 space-y-2 text-xs text-muted-foreground">
               <li><a href="#/about" className="hover:text-foreground">من نحن</a></li>
+              <li><a href="#/certificates" className="hover:text-foreground">الشهادات والاعتمادات</a></li>
               <li><a href="#/register" className="hover:text-foreground">إنشاء حساب مريض</a></li>
               <li><a href="#/login" className="hover:text-foreground">تسجيل الدخول</a></li>
-              <li><a href="#/clinic/login" className="hover:text-foreground">بوابة أخصائية التغذية</a></li>
             </ul>
           </div>
           <div>

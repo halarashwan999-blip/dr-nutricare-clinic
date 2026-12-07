@@ -35,16 +35,16 @@ export const CREDENTIALS = [
     src: '/images/credential-specialists-registry.jpg',
   },
   {
-    title: 'الدبلوم المهني — التغذية في الرعاية الصحية',
-    issuer: 'كلية الصيدلة، جامعة الزقازيق',
-    note: '36 ساعة معتمدة بتقدير «جيد جدًا»، عام 2022.',
-    src: '/images/credential-diploma-zagazig.jpg',
-  },
-  {
     title: 'بكالوريوس العلوم الصيدلانية',
     issuer: 'كلية الصيدلة، جامعة أسيوط',
     note: 'شهادة التخرج، يونيو 2007.',
     src: '/images/credential-bsc-assiut.jpg',
+  },
+  {
+    title: 'الدبلوم المهني — التغذية في الرعاية الصحية',
+    issuer: 'كلية الصيدلة، جامعة الزقازيق',
+    note: '36 ساعة معتمدة بتقدير «جيد جدًا»، عام 2022.',
+    src: '/images/credential-diploma-zagazig.jpg',
   },
   {
     title: 'دبلوم التغذية العلاجية (Clinical Nutrition Diploma)',

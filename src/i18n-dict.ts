@@ -1,5 +1,11 @@
 /* Generated from the site's Arabic UI strings. English wording only; the Arabic source strings are unchanged. */
 export const DICT: Record<string, string> = {
+  "متابعة عن بُعد": "Remote follow-up",
+  "عندك سؤال قبل البدء؟": "Have a question before you start?",
+  "تواصل مباشرة على واتساب أو البريد، أو ابدأ متابعتك من الموقع.": "Message us on WhatsApp or by email, or start your follow-up from the site.",
+  "بإشراف أخصائية متخصصة في التغذية العلاجية": "Supervised by a clinical nutrition specialist",
+  "الشهادات والاعتمادات": "Certificates and accreditations",
+  "أساعد الأشخاص على الوصول إلى وزن صحي وبناء عادات غذائية مستدامة، من خلال تخطيط وجبات فردي وتثقيف غذائي ومتابعة عن بُعد مستمرة.": "I help people reach a healthy weight and build lasting food habits through individual meal planning, nutrition education and continuous remote follow-up.",
   "ليه تشترك معانا؟": "Why subscribe with us?",
   "دفع إلكتروني عبر فودافون كاش": "Online payment via Vodafone Cash",
   "خطط غذائية فردية": "Individual nutrition plans",
@@ -312,7 +318,6 @@ export const DICT: Record<string, string> = {
   "بيانات حسابك ومدفوعاتك محفوظة ولا تُحذف أثناء انتظار التفعيل.": "Your account details and payments are saved and are not deleted while activation is pending.",
   "باستخدامك الموقع فأنت توافق على أن المحتوى إرشادي ولا يغني عن الطبيب المعالج. المتابعة الغذائية إلكترونية بالكامل.": "By using the website you agree that the content is indicative and does not replace your treating doctor. Nutrition follow-up is entirely online.",
   "بعد التحويل أدخل رقم العملية ورقم محفظتك، ثم تنتظر تأكيد الأخصائية لتفعيل الباقة. الاستشارة الأولى لا تشمل فترة متابعة.": "After transferring, enter the transaction number and your wallet number, then wait for the specialist's confirmation to activate the plan. The first consultation does not include a follow-up period.",
-  "بكالوريوس العلوم الصيدلانية من جامعة أسيوط (2007)، ودبلومات وتدريبات متخصصة في التغذية العلاجية، وقيد رسمي بجدول الأخصائيين في نقابة صيادلة مصر.": "Bachelor of Pharmaceutical Sciences from Assiut University (2007), specialised diplomas and training in clinical nutrition, and official registration in the specialists register of the Egyptian Pharmacists' Syndicate.",
   "بناءً على الطول والوزن اللذين أدخلتهما، يزيد مؤشر كتلة الجسم (BMI) لديك على 40. هذه الحالة تحتاج إلى فحص وإشراف طبي مباشر، ولا تناسبها المتابعة الإلكترونية.": "Based on the height and weight you entered, your BMI is above 40. This needs examination and direct medical supervision, and is not suitable for online follow-up.",
   "تواصل": "Contact",
   "تحديث": "Update",
@@ -440,7 +445,7 @@ export const DICT: Record<string, string> = {
   "خبرة تمتد إلى 10 سنوات في وضع خطط التغذية العلاجية.": "10 years of experience designing clinical nutrition plans.",
   "خطة أساسية — سيقوم الأخصائي بتخصيصها بعد الاستشارة.": "A basic plan — the specialist will tailor it after the consultation.",
   "خطة مبنية على حالتك، يعتمدها الأخصائي قبل إرسالها لك وتُحدّث أثناء المتابعة.": "A plan built on your condition, approved by the specialist before it is sent to you and updated during follow-up.",
-  "خطط فردية للسمنة والنحافة وأمراض القلب والضغط والسكري والغدة الدرقية، مع مراجعة كل خطة قبل إرسالها للمريض.": "Individual plans for obesity, underweight, heart disease, blood pressure, diabetes and thyroid, with every plan reviewed before it is sent to the patient.",
+  "خطط فردية للسمنة والنحافة وأمراض القلب والضغط والسكري والغدة الدرقية.": "Individual plans for obesity, underweight, heart disease, blood pressure, diabetes and thyroid.",
   "دخول": "Sign in",
   "دهون": "Fat",
   "دخول خاص": "Private sign-in",
