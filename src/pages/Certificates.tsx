@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight, Mail, MessageCircle } from 'lucide-react';
-import { Logo, BrandMark } from '@/components/brand';
+import { Logo } from '@/components/brand';
 import { CredentialsSection } from '@/components/credentials';
 import { CONTACT } from '@/site';
 import { LangSwitch } from '@/i18n';
@@ -50,13 +50,7 @@ export function CertificatesPage() {
 
       <footer className="border-t border-border bg-card/60">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 text-center sm:flex-row sm:px-6 sm:text-right">
-          <div className="flex items-center gap-2.5">
-            <BrandMark />
-            <div>
-              <p className="font-bold" dir="ltr">NutriCare</p>
-              <p className="text-[10px] text-muted-foreground">تغذية علاجية ومتابعة أونلاين</p>
-            </div>
-          </div>
+          <Logo />
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
             <a href="#/" className="hover:text-foreground">الرئيسية</a>
             <a href="#/certificates" className="hover:text-foreground">الشهادات والاعتمادات</a>

@@ -3,7 +3,7 @@ import {
 } from 'lucide-react';
 import { useSession } from '@/session';
 import { useCatalog } from '@/catalog';
-import { Logo, BrandMark } from '@/components/brand';
+import { Logo } from '@/components/brand';
 import { AboutIntroSection } from '@/components/about-intro';
 import { Badge } from '@/components/ui-kit';
 import { Button } from '@/components/ui/button';
@@ -222,13 +222,7 @@ export function LandingPage() {
       <footer className="border-t border-border bg-card/60">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr_1.1fr]">
           <div>
-            <div className="flex items-center gap-2.5">
-              <BrandMark />
-              <div>
-                <p className="font-bold" dir="ltr">NutriCare</p>
-                <p className="text-[10px] text-muted-foreground">تغذية علاجية ومتابعة أونلاين</p>
-              </div>
-            </div>
+            <Logo />
           </div>
           <div>
             <p className="text-sm font-semibold">روابط سريعة</p>
