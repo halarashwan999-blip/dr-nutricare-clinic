@@ -16,12 +16,12 @@ export function BrandMark({ className }: { className?: string }) {
 
 export function Logo({ compact = false, className }: { compact?: boolean; className?: string }) {
   return (
-    <a href="#/" className={cn('inline-flex items-center gap-2.5', className)} aria-label="NutriCare — الصفحة الرئيسية">
+    <a href="#/" className={cn('inline-flex items-center gap-2', className)} aria-label="NutriCare — الصفحة الرئيسية">
       <BrandMark />
       {!compact && (
-        <span className="leading-tight">
-          <span dir="ltr" className="brand-name block whitespace-nowrap text-base font-bold tracking-tight text-foreground">NutriCare</span>
-          <span className="block text-[10px] font-medium text-muted-foreground">تغذية علاجية ومتابعة أونلاين</span>
+        <span className="flex flex-col items-start gap-0.5 leading-tight">
+          <span dir="ltr" className="brand-name whitespace-nowrap text-[17px] font-bold tracking-tight text-foreground">NutriCare</span>
+          <span className="whitespace-nowrap text-[10px] font-medium text-muted-foreground">تغذية علاجية ومتابعة أونلاين</span>
         </span>
       )}
     </a>
