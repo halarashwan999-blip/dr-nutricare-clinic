@@ -847,6 +847,15 @@ export const DICT: Record<string, string> = {
   "أسئلة": "Questions",
   "تقارير InBody": "InBody reports",
   "جلسات دخول": "Sign-in sessions",
+  "أدوات الصيانة": "Maintenance tools",
+  "إعادة المحاولة": "Try again",
+  "تعذر تحميل الأعداد": "Could not load the counts",
+  "لا توجد بيانات لحذفها.": "There is nothing to delete.",
+  "كل حسابات المرضى والاشتراكات والمدفوعات محذوفة بالفعل.": "All patient accounts, subscriptions and payments are already deleted.",
+  "جارٍ تحميل الأعداد…": "Loading the counts…",
+  "تحديث الأعداد": "Refresh the counts",
+  "حذف كل ما أُنشئ أثناء التجربة قبل بدء الاستخدام الحقيقي.": "Delete everything created while testing before real use begins.",
+  "لم تكتمل بعض الخطوات": "Some steps did not complete",
 };
 
 /** Strings that carry live values, e.g. "${n} cm" - matched with a pattern. */

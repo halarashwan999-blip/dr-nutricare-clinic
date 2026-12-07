@@ -1298,7 +1298,9 @@ export function application({ db }) {
 
   // Temporary one-time cleanup for the trial data created while testing.
   const TEST_DATA_TABLES = [
-    'meal_logs', 'vitals', 'plans', 'appointments', 'notifications', 'notes', 'questions', 'inbody_reports', 'sessions',
+    ['meal_logs', 'id'], ['vitals', 'id'], ['plans', 'id'], ['appointments', 'id'],
+    ['notifications', 'id'], ['notes', 'id'], ['questions', 'id'], ['inbody_reports', 'id'],
+    ['sessions', 'token_digest'],
   ];
 
   async function testDataSnapshot() {
@@ -1309,8 +1311,8 @@ export function application({ db }) {
       .limit(200));
     const patientIds = new Set(patients.map((patient) => patient.id));
     const dependent = {};
-    for (const table of TEST_DATA_TABLES) {
-      const all = rows(await db.from(table).select('id,user_id').limit(5000));
+    for (const [table, key] of TEST_DATA_TABLES) {
+      const all = rows(await db.from(table).select(`${key},user_id`).limit(5000));
       dependent[table] = all.filter((row) => patientIds.has(row.user_id)).length;
     }
     const subscriptions = rows(await db.from('subscriptions').select('id,user_id').limit(2000));
@@ -1342,26 +1344,50 @@ export function application({ db }) {
     const snapshot = await testDataSnapshot();
     const patientIds = new Set(snapshot.patients.map((patient) => patient.id));
     const deleted = {};
-    for (const table of TEST_DATA_TABLES) {
-      const all = rows(await db.from(table).select('id,user_id').limit(5000));
-      const targets = all.filter((row) => patientIds.has(row.user_id));
-      for (const row of targets) await db.from(table).delete().eq('id', row.id);
-      deleted[table] = targets.length;
+    const failures = [];
+    const step = async (label, work) => {
+      try {
+        return await work();
+      } catch (error) {
+        failures.push(`${label}:${error?.code ?? error?.message ?? 'error'}`);
+        return 0;
+      }
+    };
+    for (const [table, key] of TEST_DATA_TABLES) {
+      deleted[table] = await step(table, async () => {
+        const all = rows(await db.from(table).select(`${key},user_id`).limit(5000));
+        const targets = all.filter((row) => patientIds.has(row.user_id));
+        for (const row of targets) await db.from(table).delete().eq(key, row[key]);
+        return targets.length;
+      });
     }
-    for (const subscription of snapshot.subscriptions) await db.from('subscriptions').delete().eq('id', subscription.id);
-    deleted.subscriptions = snapshot.subscriptions.length;
-    for (const payment of snapshot.payments) await db.from('payments').delete().eq('id', payment.id);
-    deleted.payments = snapshot.payments.length;
-    for (const patient of snapshot.patients) await db.from('users').delete().eq('id', patient.id);
-    deleted.patients = snapshot.patients.length;
-    const remaining = await testDataSnapshot();
+    deleted.subscriptions = await step('subscriptions', async () => {
+      for (const subscription of snapshot.subscriptions) await db.from('subscriptions').delete().eq('id', subscription.id);
+      return snapshot.subscriptions.length;
+    });
+    deleted.payments = await step('payments', async () => {
+      for (const payment of snapshot.payments) await db.from('payments').delete().eq('id', payment.id);
+      return snapshot.payments.length;
+    });
+    deleted.patients = await step('users', async () => {
+      let count = 0;
+      for (const patient of snapshot.patients) {
+        await db.from('users').delete().eq('id', patient.id);
+        count += 1;
+      }
+      return count;
+    });
+    const remaining = await testDataSnapshot().catch(() => null);
     return json({
       deleted,
-      remaining: {
-        patients: remaining.patients.length,
-        subscriptions: remaining.subscriptions.length,
-        payments: remaining.payments.length,
-      },
+      failures,
+      remaining: remaining
+        ? {
+          patients: remaining.patients.length,
+          subscriptions: remaining.subscriptions.length,
+          payments: remaining.payments.length,
+        }
+        : null,
     });
   }
 

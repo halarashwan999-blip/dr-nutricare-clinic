@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Trash2 } from 'lucide-react';
-import { api, errorMessage } from '@/api';
+import { ApiError, api, errorMessage } from '@/api';
 import { Alert, Modal, SectionCard, Spinner } from '@/components/ui-kit';
 import { Button } from '@/components/ui/button';
 
@@ -23,42 +23,47 @@ const DEPENDENT_LABELS: Record<string, string> = {
   sessions: 'جلسات دخول',
 };
 
-export function TestDataCleanup() {
+export function TestDataCleanup({ standalone = false }: { standalone?: boolean }) {
   const [preview, setPreview] = useState<Preview | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const [ack, setAck] = useState(false);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [deleted, setDeleted] = useState<Record<string, number> | null>(null);
+  const [failures, setFailures] = useState<string[]>([]);
 
   const load = useCallback(() => {
+    setLoading(true);
+    setError(null);
     api<Preview>('/api/admin/test-data')
       .then((data) => {
         setPreview(data);
-        setFailed(false);
+        setError(null);
       })
-      .catch(() => setFailed(true));
+      .catch((reason: unknown) => {
+        const code = reason instanceof ApiError ? ` (${reason.code}${reason.status ? ` ${reason.status}` : ''})` : '';
+        setPreview(null);
+        setError(`${errorMessage(reason)}${code}`);
+      })
+      .finally(() => setLoading(false));
   }, []);
 
   useEffect(() => {
     load();
   }, [load]);
 
-  if (failed || !preview) return null;
-
-  const pending = preview.patients.length + preview.subscriptions + preview.payments;
-  const dependentTotal = Object.values(preview.dependent_counts).reduce((sum, count) => sum + count, 0);
-
   async function purge() {
     setBusy(true);
     setFormError(null);
     try {
-      const result = await api<{ deleted: Record<string, number> }>('/api/admin/test-data/purge', {
+      const result = await api<{ deleted: Record<string, number>; failures?: string[] }>('/api/admin/test-data/purge', {
         method: 'POST',
         body: { confirm: 'DELETE' },
       });
       setDeleted(result.deleted);
+      setFailures(result.failures ?? []);
       setOpen(false);
     } catch (reason) {
       setFormError(errorMessage(reason));
@@ -82,6 +87,13 @@ export function TestDataCleanup() {
           </ul>
           <p className="mt-2">أعيدي تحميل اللوحة لترى الأرقام محدثة.</p>
         </Alert>
+        {failures.length > 0 && (
+          <Alert tone="red" title="لم تكتمل بعض الخطوات">
+            <ul className="mt-1 space-y-1">
+              {failures.map((failure) => <li key={failure}>{failure}</li>)}
+            </ul>
+          </Alert>
+        )}
         <div className="mt-4">
           <Button type="button" className="rounded-full px-5" onClick={() => window.location.reload()}>تحديث اللوحة</Button>
         </div>
@@ -89,7 +101,49 @@ export function TestDataCleanup() {
     );
   }
 
-  if (pending === 0) return null;
+  if (loading) {
+    if (!standalone) return null;
+    return (
+      <SectionCard title="تنظيف بيانات الاختبار">
+        <div className="flex items-center gap-3 text-xs text-muted-foreground">
+          <Spinner className="text-primary" /> جارٍ تحميل الأعداد…
+        </div>
+      </SectionCard>
+    );
+  }
+
+  if (error) {
+    if (!standalone) return null;
+    return (
+      <SectionCard title="تنظيف بيانات الاختبار" description="أداة مؤقتة لحذف كل ما أُنشئ أثناء التجربة.">
+        <Alert tone="red" title="تعذر تحميل الأعداد">
+          {error}
+        </Alert>
+        <div className="mt-4">
+          <Button type="button" variant="outline" className="rounded-full px-5" onClick={load}>إعادة المحاولة</Button>
+        </div>
+      </SectionCard>
+    );
+  }
+
+  if (!preview) return null;
+
+  const pending = preview.patients.length + preview.subscriptions + preview.payments;
+  const dependentTotal = Object.values(preview.dependent_counts).reduce((sum, count) => sum + count, 0);
+
+  if (pending === 0) {
+    if (!standalone) return null;
+    return (
+      <SectionCard title="تنظيف بيانات الاختبار" description="أداة مؤقتة لحذف كل ما أُنشئ أثناء التجربة.">
+        <Alert tone="green" title="لا توجد بيانات لحذفها.">
+          كل حسابات المرضى والاشتراكات والمدفوعات محذوفة بالفعل.
+        </Alert>
+        <div className="mt-4">
+          <Button type="button" variant="outline" className="rounded-full px-5" onClick={load}>تحديث الأعداد</Button>
+        </div>
+      </SectionCard>
+    );
+  }
 
   return (
     <SectionCard title="تنظيف بيانات الاختبار" description="أداة مؤقتة لحذف كل ما أُنشئ أثناء التجربة.">
