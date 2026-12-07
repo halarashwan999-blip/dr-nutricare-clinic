@@ -7,7 +7,6 @@ import { LangSwitch } from '@/i18n';
 import { LoadingBlock } from '@/components/ui-kit';
 import { PatientShell, ClinicShell } from '@/layouts/shell';
 import { LandingPage } from '@/pages/Landing';
-import { AboutPage } from '@/pages/About';
 import { CertificatesPage } from '@/pages/Certificates';
 import { AuthPage } from '@/pages/Auth';
 import { ForgotPasswordPage } from '@/pages/ForgotPassword';
@@ -107,8 +106,7 @@ function Routes() {
   const [path] = raw.split('?');
 
   if (path === '/') return <LandingPage />;
-  if (path === '/about') return <AboutPage />;
-  if (path === '/certificates') return <CertificatesPage />;
+  if (path === '/about' || path === '/certificates') return <CertificatesPage />;
   if (path === '/login') return <AuthPage mode="login" />;
   if (path === '/register') return <AuthPage mode="register" />;
   if (path === '/forgot') return <ForgotPasswordPage />;

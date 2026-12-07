@@ -1,5 +1,5 @@
 import {
-  ArrowLeft, BookOpen, Check, CreditCard, HeartHandshake, Mail, MessageCircle, Repeat, ShieldCheck, Sparkles, Stethoscope, UserRound, Video, Wallet,
+  ArrowLeft, Check, CreditCard, HeartHandshake, Mail, MessageCircle, Repeat, ShieldCheck, Sparkles, Stethoscope, UserRound, Video, Wallet,
 } from 'lucide-react';
 import { useSession } from '@/session';
 import { useCatalog } from '@/catalog';
@@ -25,7 +25,6 @@ const WHY_ITEMS = [
   { Icon: UserRound, text: 'خطط غذائية فردية' },
   { Icon: Video, text: 'متابعة عن بُعد' },
   { Icon: Repeat, text: 'تدريب على العادات' },
-  { Icon: BookOpen, text: 'تثقيف غذائي' },
   { Icon: HeartHandshake, text: 'الحالات الطبية تُحوَّل إلى طبيب' },
 ];
 
@@ -45,7 +44,6 @@ export function LandingPage() {
         <div className="site-bar mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Logo />
           <nav className="hidden items-center gap-6 text-sm font-medium text-muted-foreground md:flex" aria-label="روابط الموقع">
-            <a href="#/about" className="hover:text-foreground">من نحن</a>
             <a href="#/certificates" className="hover:text-foreground">الشهادات والاعتمادات</a>
             <button type="button" onClick={() => scrollTo('pricing')} className="hover:text-foreground">الأسعار</button>
             <button type="button" onClick={() => scrollTo('contact')} className="hover:text-foreground">تواصل</button>
@@ -235,7 +233,6 @@ export function LandingPage() {
           <div>
             <p className="text-sm font-semibold">روابط سريعة</p>
             <ul className="mt-3 space-y-2 text-xs text-muted-foreground">
-              <li><a href="#/about" className="hover:text-foreground">من نحن</a></li>
               <li><a href="#/certificates" className="hover:text-foreground">الشهادات والاعتمادات</a></li>
               <li><a href="#/register" className="hover:text-foreground">إنشاء حساب مريض</a></li>
               <li><a href="#/login" className="hover:text-foreground">تسجيل الدخول</a></li>

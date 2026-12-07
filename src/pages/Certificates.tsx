@@ -12,7 +12,6 @@ export function CertificatesPage() {
           <Logo />
           <nav className="hidden items-center gap-6 text-sm font-medium text-muted-foreground md:flex" aria-label="روابط الصفحة">
             <a href="#/" className="hover:text-foreground">الرئيسية</a>
-            <a href="#/about" className="hover:text-foreground">من نحن</a>
             <a href="#/certificates" className="text-foreground">الشهادات والاعتمادات</a>
             <a href="#/register" className="hover:text-foreground">التسجيل</a>
           </nav>
@@ -60,7 +59,6 @@ export function CertificatesPage() {
           </div>
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
             <a href="#/" className="hover:text-foreground">الرئيسية</a>
-            <a href="#/about" className="hover:text-foreground">من نحن</a>
             <a href="#/certificates" className="hover:text-foreground">الشهادات والاعتمادات</a>
             <a href="#/register" className="hover:text-foreground">التسجيل</a>
           </div>

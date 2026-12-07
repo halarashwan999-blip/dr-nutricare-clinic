@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Award, ImageIcon, Stethoscope } from 'lucide-react';
-import { CREDENTIALS, PHOTO_SRC, CONTACT, ABOUT } from '@/site';
+import { CREDENTIALS, PHOTO_SRC, CONTACT } from '@/site';
 import { Badge } from '@/components/ui-kit';
 
 export function DietitianPhoto({ card = true }: { card?: boolean }) {
@@ -65,18 +65,11 @@ export function CredentialsSection() {
     <section id="credentials" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-16 sm:px-6 lg:py-20">
       <div className="mx-auto max-w-2xl text-center">
         <Badge tone="amber"><Award className="size-3.5" /> مؤهلات واعتمادات</Badge>
-        <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">شهادات واعتماد مهني</h2>
+        <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">شهادات واعتمادات</h2>
       </div>
       <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {CREDENTIALS.map((credential) => <CredentialCard key={credential.title} credential={credential} />)}
       </div>
-      <ul className="mx-auto mt-8 grid max-w-4xl gap-3 sm:grid-cols-2">
-        {ABOUT.points.slice(0, 4).map((point) => (
-          <li key={point} className="flex items-start gap-2 rounded-xl border border-border bg-card px-4 py-3 text-xs leading-6">
-            <span className="mt-2 size-1.5 shrink-0 rounded-full bg-primary" /> {point}
-          </li>
-        ))}
-      </ul>
     </section>
   );
 }
