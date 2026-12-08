@@ -55,7 +55,8 @@ export default {
           <li>Start with salad and vegetables before the starches.</li>
           <li>Cut down on fried food and animal fats, and use olive oil.</li>
           <li>Cut down on salt and ready-made food.</li>
-          <li>Walk for 20 to 30 minutes a day at an easy pace.</li>
+          <li>Oily fish rich in omega 3 is very important for your heart health.</li>
+          <li>Walk for 20 to 30 minutes a day.</li>
           <li>Drink water regularly, 6 to 8 cups a day, spread through the day. If your doctor has set a fluid limit, follow it.</li>
         </ul>
       </section>`,
