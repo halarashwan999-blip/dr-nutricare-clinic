@@ -111,6 +111,11 @@ img { max-width: 100%; height: auto; }
   letter-spacing: -0.01em;
   white-space: nowrap;
 }
+/* The wordmark keeps dir="ltr" so the Latin name stays LTR; align it against
+   the mark so it does not leave a gap on the far side of the longer sub line. */
+.brand-name { text-align: right; }
+[dir="ltr"] .brand-name { text-align: left; }
+
 .brand-sub {
   font-size: 10px;
   line-height: 1.4;
