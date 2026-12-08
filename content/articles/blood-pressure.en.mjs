@@ -31,12 +31,12 @@ export default {
           <p>This page is general advice, not a plan for your case.</p>
         </div>
         <ul>
-          <li>Read the label before you buy; the salt is written there, and it is usually higher than you expect.</li>
+          <li>Read the label before you buy, so you know how much salt is in it, and do not add more salt after that.</li>
           <li>Flavour food with lemon, cumin, garlic, parsley and vinegar instead of adding more salt.</li>
           <li>Vegetables and fruit are rich in potassium, which helps blood pressure. If you have a kidney problem, ask your doctor before you eat a lot more of them.</li>
-          <li>If your weight is high, losing some of it moves blood pressure as much as salt does.</li>
-          <li>Regular movement counts: if 30 minutes of walking does not suit you, start with ten and build up slowly.</li>
-          <li>Cut down on extra tea and coffee, and smoking undoes a lot of the effort.</li>
+          <li>If your weight is high, losing some of it makes a difference to your blood pressure.</li>
+          <li>If 30 minutes of walking does not suit you, start with ten minutes only.</li>
+          <li>Cut down on extra tea and coffee, and on smoking.</li>
         </ul>
       </section>
 
