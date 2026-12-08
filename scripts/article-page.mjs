@@ -113,6 +113,25 @@ const UI = {
   },
 };
 
+/** Every article page that exists in both languages, for the footer links. */
+export const ARTICLE_LINKS = [
+  { slug: 'diabetes-diet', ar: 'نصائح لمرضى السكر', en: 'Advice for diabetes' },
+  { slug: 'blood-pressure', ar: 'نصائح لمرضى الضغط', en: 'Advice for high blood pressure' },
+  { slug: 'thyroid', ar: 'نصائح لمرضى الغدة الدرقية', en: 'Advice for thyroid conditions' },
+  { slug: 'heart-health', ar: 'نصائح لمرضى القلب', en: 'Advice for heart conditions' },
+  { slug: 'underweight-malnutrition', ar: 'نصائح للنحافة وسوء التغذية', en: 'Advice for underweight and malnutrition' },
+];
+
+/** Footer article links in the page's own language. */
+function articleLinksHtml(article, ui) {
+  return ARTICLE_LINKS.map((item) => {
+    const href = ui.lang === 'en' ? `/en/${item.slug}/` : `/${item.slug}/`;
+    const label = ui.lang === 'en' ? item.en : item.ar;
+    const current = item.slug === article.slug ? ' aria-current="page"' : '';
+    return `<li><a href="${href}"${current}>${esc(label)}</a></li>`;
+  }).join('\n          ');
+}
+
 export function articlePath(article) {
   return article.lang === 'en' ? `/en/${article.slug}/` : `/${article.slug}/`;
 }
@@ -335,13 +354,13 @@ ${structuredData(article, ui)}
 ${article.body}
       ${faqHtml(article, ui)}
 
-      <div class="author">
+      ${article.hideAuthorCard ? '' : `<div class="author">
         <span class="author-mark" aria-hidden="true">${article.lang === 'en' ? 'H' : 'ه'}</span>
         <p><b>${esc(author)}</b> — ${esc(article.lang === 'en' ? SITE.authorTitleEn : SITE.authorTitle)}.<br />
         ${ui.authorNote}</p>
-      </div>
+      </div>`}
 
-      <div class="cta-band">
+      ${article.hideCtaBand ? '' : `<div class="cta-band">
         <div>
           <h2>${ui.ctaBandTitle}</h2>
           <p>${ui.ctaBandText}</p>
@@ -350,23 +369,9 @@ ${article.body}
           <a class="btn btn-white" href="${localizeHref('/#/register', ui.lang)}">${ui.ctaBandBtn}</a>
           <a class="btn btn-wa" href="${whatsapp}" target="_blank" rel="noreferrer">${iconWhatsapp} ${ui.waFloat}</a>
         </div>
-      </div>
+      </div>`}
     </article>
 
-    <aside class="aside">
-      <div class="aside-card">
-        <h2>${ui.asideTitle}</h2>
-        <p>${ui.asideText}</p>
-        <a class="btn btn-primary" href="${localizeHref('/#/register', ui.lang)}">${ui.asideBtn}</a>
-        <a class="btn btn-ghost" href="${whatsapp}" target="_blank" rel="noreferrer">${iconWhatsapp} ${ui.asideBtn2}</a>
-      </div>
-      ${relatedHtml(article, ui)}
-      <div class="aside-card">
-        <p class="aside-title">${ui.priceTitle}</p>
-        <p>${ui.priceText}</p>
-        <a class="btn btn-ghost" href="${localizeHref('/', ui.lang)}">${ui.priceBtn}</a>
-      </div>
-    </aside>
   </main>
 
   <footer class="site-footer">
@@ -384,7 +389,7 @@ ${article.body}
       <div>
         <h3>${ui.quickLinks}</h3>
         <ul>
-          <li><a href="${localizeHref('/', ui.lang)}">${ui.home}</a></li>
+          ${articleLinksHtml(article, ui)}
           <li><a href="${localizeHref('/#/certificates', ui.lang)}">${ui.navCerts}</a></li>
           <li><a href="${localizeHref('/#/register', ui.lang)}">${ui.linkRegister}</a></li>
           <li><a href="${localizeHref('/#/login', ui.lang)}">${ui.linkLogin}</a></li>

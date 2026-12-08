@@ -8,21 +8,21 @@ export default {
   slug: 'diabetes-diet',
   lang: 'en',
   altSlug: 'diabetes-diet',
-  title: 'Short advice for type 2 diabetes | NutriCare',
+  title: 'Short advice for diabetes | NutriCare',
   description:
-    'Short, practical tips for type 2 diabetes: the order you eat in, how to build your plate, walking after meals, and the habits that matter most, with a clear reminder to check with your doctor first.',
-  h1: 'Short advice for type 2 diabetes',
+    'Short, practical tips for diabetes: the order you eat in, how to build your plate, walking after meals, and the habits that matter most, with a clear reminder to check with your doctor first.',
+  h1: 'Short advice for diabetes',
   eyebrow: 'General nutrition advice',
   lead: 'Short tips you can use today. Your own plan is built around your case in the follow-up, with your doctor.',
   readingTime: '3 min',
   published: '2026-12-08',
   updated: '2026-12-08',
   updatedLabel: 'December 2026',
-  condition: { name: 'Type 2 diabetes mellitus', en: 'داء السكري من النوع الثاني' },
+  condition: { name: 'Diabetes mellitus', en: 'داء السكري' },
 
 
   intro:
-    'If you have type 2 diabetes, you have probably heard a lot of conflicting advice. What follows is short: the things that actually make a difference in your day, without numbers or meal tables.',
+    'The advice you hear about diabetes is often conflicting. What follows is short: the things that actually make a difference in your day, without numbers or meal tables.',
 
   body: `<section id="before">
         <h2>Before you start</h2>
@@ -52,6 +52,7 @@ export default {
           <li>Half the plate vegetables, a quarter protein, a quarter starches.</li>
           <li>Starches within half a cup of rice or a quarter of a baladi loaf.</li>
           <li>Walk for 10 to 15 minutes after lunch.</li>
+          <li>Drink water regularly, 6 to 8 cups a day, spread through the day.</li>
         </ul>
       </section>`,
 

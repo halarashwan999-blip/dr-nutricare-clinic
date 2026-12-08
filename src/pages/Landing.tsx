@@ -32,6 +32,16 @@ function scrollTo(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
+// Article pages that exist in both languages. The footer link follows the
+// site language: /<slug>/ in Arabic, /en/<slug>/ in English.
+const ARTICLES = [
+  { slug: 'diabetes-diet', ar: 'نصائح لمرضى السكر', en: 'Advice for diabetes' },
+  { slug: 'blood-pressure', ar: 'نصائح لمرضى الضغط', en: 'Advice for high blood pressure' },
+  { slug: 'thyroid', ar: 'نصائح لمرضى الغدة الدرقية', en: 'Advice for thyroid conditions' },
+  { slug: 'heart-health', ar: 'نصائح لمرضى القلب', en: 'Advice for heart conditions' },
+  { slug: 'underweight-malnutrition', ar: 'نصائح للنحافة وسوء التغذية', en: 'Advice for underweight and malnutrition' },
+];
+
 export function LandingPage() {
   const { user } = useSession();
   const { catalog } = useCatalog();
@@ -227,7 +237,16 @@ export function LandingPage() {
           <div>
             <p className="text-sm font-semibold">روابط سريعة</p>
             <ul className="mt-3 space-y-2 text-xs text-muted-foreground">
-              <li><a href={getLang() === 'en' ? '/en/diabetes-diet/' : '/diabetes-diet/'} className="hover:text-foreground">نصائح لمرضى السكري</a></li>
+              {ARTICLES.map((article) => (
+                <li key={article.slug}>
+                  <a
+                    href={getLang() === 'en' ? `/en/${article.slug}/` : `/${article.slug}/`}
+                    className="hover:text-foreground"
+                  >
+                    {getLang() === 'en' ? article.en : article.ar}
+                  </a>
+                </li>
+              ))}
               <li><a href="#/certificates" className="hover:text-foreground">الشهادات والاعتمادات</a></li>
               <li><a href="#/register" className="hover:text-foreground">إنشاء حساب مريض</a></li>
               <li><a href="#/login" className="hover:text-foreground">تسجيل الدخول</a></li>
