@@ -35,7 +35,7 @@ export default {
           <li>Add a protein to every meal.</li>
           <li>Vegetables and fibre help you feel full and keep things moving.</li>
           <li>Track your weight on the same scale regularly.</li>
-          <li>Daily movement helps your energy and mood; if you tire quickly, start with easy walking.</li>
+          <li>Daily movement, regularly; you can start with easy walking.</li>
         </ul>
       </section>
 
