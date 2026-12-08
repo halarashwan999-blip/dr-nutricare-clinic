@@ -2,12 +2,13 @@ import { HeartPulse, Scale, Droplets, Activity, TrendingUp, Gauge } from 'lucide
 import { cn } from '@/lib/utils';
 import type { ConditionId } from '@/types';
 
-// The mark keeps the site's own rounded square (40% radius) and now carries the
+// The mark is a 40% rounded square, the same shape and size as the mark on the
+// article pages, and it carries the
 // same heart as the installed app icon: solid cream heart with the green pulse
 // line cut through it, drawn at the size the mark always used.
 export function BrandMark({ className }: { className?: string }) {
   return (
-    <span className={cn('inline-flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-primary shadow-sm', className)}>
+    <span className={cn('inline-flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-[40%] bg-primary shadow-sm', className)}>
       <svg viewBox="0 0 512 512" className="size-full" aria-hidden="true">
         <g transform="translate(96 96) scale(5)">
           <path d="M32 47c-8.5-4.4-13-10.4-13-17.2 0-5 3.6-8.8 8.2-8.8 2.3 0 4.2 1 4.8 2.6.6-1.6 2.5-2.6 4.8-2.6 4.6 0 8.2 3.8 8.2 8.8 0 6.8-4.5 12.8-13 17.2Z" fill="#f7f4ec" />
