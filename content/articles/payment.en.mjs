@@ -24,11 +24,11 @@ export default {
   body: `<section id="plans">
         <h2>Plans and prices</h2>
         <ul>
-          <li>First consultation — EGP 150, one payment.</li>
-          <li>Monthly follow-up — EGP 500 every 30 days.</li>
-          <li>3-month plan — EGP 1,250 for 90 days, EGP 250 off the monthly rate.</li>
+          <li>First consultation — EGP 150 inside Egypt, or $15 from outside Egypt.</li>
+          <li>Monthly follow-up — EGP 500 every 30 days inside Egypt, or $29 from outside Egypt.</li>
+          <li>3-month plan — EGP 1,250 for 90 days inside Egypt (EGP 250 off the monthly rate), or $75 from outside Egypt.</li>
         </ul>
-        <p>All prices are in Egyptian pounds.</p>
+        <p>Prices are in Egyptian pounds inside Egypt, and in US dollars from outside Egypt.</p>
       </section>
 
       <section id="egypt">
@@ -49,8 +49,18 @@ export default {
 
       <section id="abroad">
         <h2>Paying from outside Egypt</h2>
-        <p>If you are paying from outside Egypt, payment is by PayPal, in US dollars according to the plan you choose.</p>
-        <p>The payment link will be here. Before you send anything, message me on WhatsApp and I will confirm the amount and how to transfer it.</p>
+        <p>If you are paying from outside Egypt, payment is by PayPal, in US dollars.</p>
+        <p>The account is on this email:</p>
+        <div class="callout">
+          <b dir="ltr" style="user-select:all">hassanienhala070@gmail.com</b>
+          <p>Tap the address to select the whole thing and copy it.</p>
+        </div>
+        <ol>
+          <li>Open PayPal.</li>
+          <li>Choose Send.</li>
+          <li>Enter that email and the amount in dollars: 15 for the first consultation, 29 for the monthly plan, 75 for the 3-month plan.</li>
+        </ol>
+        <p>Before you send anything, message me on WhatsApp and I will confirm the amount and how to transfer it.</p>
       </section>
 
       <section id="note">
