@@ -29,7 +29,7 @@ export default {
         </div>
         <ul>
           <li>Iodine matters for the thyroid, but more is not better: keep the salt at home iodised, and do not start iodine supplements on your own.</li>
-          <li>Fish helps people with a thyroid condition, and oily fish in particular, such as mackerel and sardines: it gives your body the iodine it needs, and that matters most in hypothyroidism, where the thyroid gland secretes less hormone.</li>
+          <li>Eating fish, and oily fish regularly, gives the body the iodine it needs, and that is an important point in treating hypothyroidism.</li>
           <li>Cabbage, cauliflower and turnip: cook them rather than eating them raw, and in reasonable amounts.</li>
           <li>Put a protein with every meal, especially if your weight is climbing.</li>
           <li>Vegetables and fibre help you feel full and keep things moving, and they take the place of a lot of ready-made food.</li>
