@@ -64,7 +64,7 @@ export default {
           <h3>PayPal</h3>
           <p>Payment is in US dollars to this PayPal account:</p>
           <p class="pay-email" dir="ltr">hassanienhala070@gmail.com</p>
-          <a class="btn btn-primary pay-paypal" href="https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&amp;business=hassanienhala070%40gmail.com&amp;currency_code=USD" target="_blank" rel="noreferrer">Pay with PayPal</a>
+          <a class="btn btn-primary pay-paypal" href="https://paypal.me/halarashwan999" target="_blank" rel="noreferrer">Pay with PayPal</a>
           <ol>
             <li>Open PayPal.</li>
             <li>Choose Send.</li>
