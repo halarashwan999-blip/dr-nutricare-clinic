@@ -7,6 +7,8 @@ export default {
   slug: 'diabetes-diet',
   lang: 'ar',
   altSlug: 'diabetes-diet',
+  hideAuthorCard: true,
+  hideCtaBand: true,
   title: 'نصائح مختصرة لمرضى السكر | NutriCare',
   description:
     'نصائح قصيرة لمريض السكر: ترتيب الأكل، شكل الطبق، الحركة بعد الأكل، وأخطاء بتفرق — مع تنبيه بالرجوع للطبيب قبل أي تغيير.',

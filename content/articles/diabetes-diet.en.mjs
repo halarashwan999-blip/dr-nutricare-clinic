@@ -8,6 +8,8 @@ export default {
   slug: 'diabetes-diet',
   lang: 'en',
   altSlug: 'diabetes-diet',
+  hideAuthorCard: true,
+  hideCtaBand: true,
   title: 'Short advice for diabetes | NutriCare',
   description:
     'Short, practical tips for diabetes: the order you eat in, how to build your plate, walking after meals, and the habits that matter most, with a clear reminder to check with your doctor first.',
