@@ -32,12 +32,8 @@ export default {
           <p>This page is general advice, not a plan for your case.</p>
         </div>
         <ul>
-          <li>Saturated fat is where the difference is: ghee, butter, processed meats and fried food. Olive oil and nuts are the better swap.</li>
-          <li>Fish twice a week; local fish such as tilapia or sardines does the job.</li>
-          <li>Fibre counts: oats, beans and lentils, and vegetables and fruit with their skins.</li>
-          <li>Read the label before you buy; it shows the fat and the salt before the food gets home.</li>
-          <li>A heavy meal right before bed is harder on the heart than a light one.</li>
-          <li>If your doctor has set a fluid limit, follow it before you add more water or soup.</li>
+          <li>Saturated fat and salt matter more than calories on their own.</li>
+          <li>No food is banned outright; what matters is how much, and which fat.</li>
         </ul>
       </section>
 
