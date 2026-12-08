@@ -60,7 +60,7 @@ export default {
           <li>اختاري Send.</li>
           <li>اكتبي الإيميل ده، والمبلغ بالدولار: 15 للاستشارة الأولى، 29 للشهري، 75 لخطة 3 شهور.</li>
         </ol>
-        <p>قبل ما تحوّلي ابعتيلي على واتساب وأنا أأكدلك المبلغ وطريقة التحويل.</p>
+        <p dir="ltr">Before you send anything, message me on WhatsApp and I will confirm the amount and how to transfer it.</p>
       </section>
 
       <section id="note">
