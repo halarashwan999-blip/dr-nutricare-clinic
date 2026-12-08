@@ -1,6 +1,10 @@
 // Renders one static article page (plain HTML, no JavaScript needed) from a
 // content module in content/articles/. The stylesheet is inlined so the page
 // ships as a single request and renders without the React app.
+//
+// Every article carries a `lang` ('ar' or 'en'). Arabic pages live at
+// /<slug>/ and English pages at /en/<slug>/, and an article with `altSlug`
+// links to its counterpart in the other language through the header pill.
 import { readFileSync } from 'node:fs';
 
 const CSS = readFileSync(new URL('./article-page.css', import.meta.url), 'utf8');
@@ -9,13 +13,115 @@ export const SITE = {
   origin: 'https://dr-nutricare-clinic.vercel.app',
   name: 'NutriCare',
   tagline: 'تغذية علاجية ومتابعة أونلاين',
+  taglineEn: 'Clinical nutrition, followed online',
   phone: '+201022972812',
   email: 'halarashwan999@gmail.com',
   whatsapp: 'https://wa.me/201022972812?text=' + encodeURIComponent('مرحبًا هالة، قرأت صفحة نظام غذائي لمرضى السكر وأرغب في الاستفسار عن المتابعة.'),
+  whatsappEn: 'https://wa.me/201022972812?text=' + encodeURIComponent('Hello Hala, I read the type 2 diabetes page on NutriCare and I would like to ask about the follow-up programme.'),
   whatsappShort: 'https://wa.me/201022972812',
   author: 'د. هالة رشوان',
+  authorEn: 'Dr. Hala Rashwan',
   authorTitle: 'أخصائية تغذية علاجية',
+  authorTitleEn: 'Clinical nutrition specialist',
 };
+
+/** Every string the page template itself renders, per language. */
+const UI = {
+  ar: {
+    lang: 'ar',
+    dir: 'rtl',
+    otherLang: 'en',
+    otherLangLabel: 'English',
+    skip: 'تخطَّ إلى المحتوى',
+    home: 'الرئيسية',
+    homeAria: 'NutriCare — الصفحة الرئيسية',
+    navAria: 'روابط الموقع',
+    navCerts: 'الشهادات والاعتمادات',
+    navWhats: 'واتساب',
+    ctaTop: 'سجّل الآن',
+    startFollow: 'ابدأ متابعتك',
+    askWhats: 'أسأل على واتساب',
+    faqTitle: 'أسئلة بتتكرر',
+    faqOpen: 'افتح الأسئلة',
+    relatedTitle: 'اقرأ كمان',
+    authorNote:
+      'المحتوى هنا معلومات عامة ومش بديل عن الطبيب المعالج، والخطط الغذائية الفردية بتتظبط على حالتك.',
+    ctaBandTitle: 'عايزة خطة على حالتك مش على النت؟',
+    ctaBandText:
+      'المتابعة شهرية وأونلاين بالكامل من خلال الموقع: بتسجّل وجباتك وقياساتك، وأنا ببص على الأنماط وأعدّل الخطة. مفيش كشف ولا فحص طبي.',
+    ctaBandBtn: 'اشترك في المتابعة',
+    asideTitle: 'متابعة تغذية أونلاين',
+    asideText: 'خطة فردية شهرية بإشراف أخصائية تغذية علاجية، من غير كشف ولا فحص طبي.',
+    asideBtn: 'سجّل وابدأ',
+    asideBtn2: 'أسأل الأول',
+    priceTitle: 'الأسعار والباقات',
+    priceText: 'الأسعار الحالية موجودة على الصفحة الرئيسية للموقع.',
+    priceBtn: 'الصفحة الرئيسية',
+    quickLinks: 'روابط سريعة',
+    linkRegister: 'إنشاء حساب مريض',
+    linkLogin: 'تسجيل الدخول',
+    healthTitle: 'تنبيه صحي',
+    healthText:
+      'المحتوى والخطط الغذائية إرشادية ولا تُغني عن الطبيب المعالج. في حالات الطوارئ توجه لأقرب مستشفى.',
+    footerNote: (author) =>
+      `متابعة تغذية علاجية أونلاين للسمنة والنحافة وأمراض القلب والضغط والسكري، بإشراف ${author}.`,
+    rights: 'جميع الحقوق محفوظة.',
+    waFloat: 'واتساب',
+    breadcrumbHome: 'الرئيسية',
+  },
+  en: {
+    lang: 'en',
+    dir: 'ltr',
+    otherLang: 'ar',
+    otherLangLabel: 'العربية',
+    skip: 'Skip to content',
+    home: 'Home',
+    homeAria: 'NutriCare — home page',
+    navAria: 'Site links',
+    navCerts: 'Certificates',
+    navWhats: 'WhatsApp',
+    ctaTop: 'Sign up',
+    startFollow: 'Start your follow-up',
+    askWhats: 'Ask on WhatsApp',
+    faqTitle: 'Common questions',
+    faqOpen: 'Open the questions',
+    relatedTitle: 'Read next',
+    authorNote:
+      'This page is general information, not a substitute for your doctor. Any individual plan is set around your own case.',
+    ctaBandTitle: 'Want a plan built around your case, not the internet?',
+    ctaBandText:
+      'Follow-up is monthly and fully online through the site: you log your meals and measurements, I look at the patterns and adjust the plan. No clinic visit and no physical examination.',
+    ctaBandBtn: 'Join the follow-up',
+    asideTitle: 'Online nutrition follow-up',
+    asideText: 'An individual monthly plan with a clinical nutrition specialist, with no clinic visit and no medical examination.',
+    asideBtn: 'Sign up and start',
+    asideBtn2: 'Ask first',
+    priceTitle: 'Prices and packages',
+    priceText: 'Current prices are on the site home page.',
+    priceBtn: 'Home page',
+    quickLinks: 'Quick links',
+    linkRegister: 'Create a patient account',
+    linkLogin: 'Sign in',
+    healthTitle: 'Health notice',
+    healthText:
+      'This content and these plans are guidance only and do not replace your doctor. In an emergency, go to the nearest hospital.',
+    footerNote: (author) =>
+      `Online clinical nutrition follow-up for obesity, underweight, heart, blood pressure and diabetes cases, reviewed by ${author}.`,
+    rights: 'All rights reserved.',
+    waFloat: 'WhatsApp',
+    breadcrumbHome: 'Home',
+  },
+};
+
+export function articlePath(article) {
+  return article.lang === 'en' ? `/en/${article.slug}/` : `/${article.slug}/`;
+}
+
+/** The same page in the other language, when the article declares one. */
+function alternatePath(article) {
+  if (!article.altSlug) return null;
+  return article.lang === 'en' ? `/${article.altSlug}/` : `/en/${article.altSlug}/`;
+}
 
 function esc(value) {
   return String(value)
@@ -43,29 +149,17 @@ function brandMark() {
   </span>`;
 }
 
-function heroCard(article) {
-  if (!article.quickFacts) return '';
-  const items = article.quickFacts.items
-    .map((item) => `<li>${iconCheck}<span>${esc(item)}</span></li>`)
-    .join('\n            ');
-  return `<aside class="hero-card">
-          <h2>${esc(article.quickFacts.title)}</h2>
-          <ul>
-            ${items}
-          </ul>
-        </aside>`;
-}
-
-function faqHtml(faq, intro) {
+function faqHtml(article, ui) {
+  const { faq, faqIntro } = article;
   if (!faq || !faq.length) return '';
   const items = faq
     .map((item) => `<h3>${esc(item.q)}</h3>\n            <p>${esc(item.a)}</p>`)
     .join('\n            ');
   return `<section id="faq">
-        <h2>أسئلة بتتكرر</h2>
-        ${intro ? `<p class="teaser">${esc(intro)}</p>` : ''}
+        <h2>${ui.faqTitle}</h2>
+        ${faqIntro ? `<p class="teaser">${esc(faqIntro)}</p>` : ''}
         <details class="more">
-          <summary>افتح الأسئلة</summary>
+          <summary>${ui.faqOpen}</summary>
           <div class="more-body faq-body">
             ${items}
           </div>
@@ -73,21 +167,23 @@ function faqHtml(faq, intro) {
       </section>`;
 }
 
-function relatedHtml(related) {
-  if (!related || !related.length) return '';
-  const items = related
+function relatedHtml(article, ui) {
+  if (!article.related || !article.related.length) return '';
+  const items = article.related
     .map((item) => `<li><a href="${esc(item.href)}">${esc(item.label)}</a></li>`)
     .join('\n          ');
   return `<div class="aside-card">
-        <p class="aside-title">اقرأ كمان</p>
+        <p class="aside-title">${ui.relatedTitle}</p>
         <ul class="aside-list">
           ${items}
         </ul>
       </div>`;
 }
 
-function structuredData(article) {
-  const pageUrl = `${SITE.origin}/${article.slug}/`;
+function structuredData(article, ui) {
+  const pageUrl = `${SITE.origin}${articlePath(article)}`;
+  const author = article.lang === 'en' ? SITE.authorEn : SITE.author;
+  const authorTitle = article.lang === 'en' ? SITE.authorTitleEn : SITE.authorTitle;
   const graph = [
     {
       '@type': 'MedicalWebPage',
@@ -95,19 +191,19 @@ function structuredData(article) {
       url: pageUrl,
       name: article.title,
       description: article.description,
-      inLanguage: 'ar-EG',
+      inLanguage: article.lang === 'en' ? 'en' : 'ar-EG',
       datePublished: article.published,
       dateModified: article.updated,
       about: { '@type': 'MedicalCondition', name: article.condition.name, alternateName: article.condition.en },
       audience: { '@type': 'Patient' },
-      author: { '@type': 'Person', name: SITE.author, jobTitle: SITE.authorTitle },
+      author: { '@type': 'Person', name: author, jobTitle: authorTitle },
       publisher: { '@type': 'Organization', name: SITE.name, url: `${SITE.origin}/` },
       isPartOf: { '@id': `${SITE.origin}/#clinic` },
     },
     {
       '@type': 'BreadcrumbList',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: `${SITE.origin}/` },
+        { '@type': 'ListItem', position: 1, name: ui.breadcrumbHome, item: `${SITE.origin}/` },
         { '@type': 'ListItem', position: 2, name: article.h1, item: pageUrl },
       ],
     },
@@ -126,22 +222,37 @@ function structuredData(article) {
 }
 
 export function renderArticle(article) {
-  const pageUrl = `${SITE.origin}/${article.slug}/`;
+  const ui = UI[article.lang || 'ar'];
+  const pageUrl = `${SITE.origin}${articlePath(article)}`;
   const ogImage = `${SITE.origin}/images/og-nutricare.jpg`;
+  const altPath = alternatePath(article);
+  const tagline = article.lang === 'en' ? SITE.taglineEn : SITE.tagline;
+  const author = article.lang === 'en' ? SITE.authorEn : SITE.author;
+  const whatsapp = article.lang === 'en' ? SITE.whatsappEn : SITE.whatsapp;
+  const langPill = altPath
+    ? `<a class="lang-pill" href="${altPath}" hreflang="${ui.otherLang}" lang="${ui.otherLang}" data-lang="${ui.otherLang}">${ui.otherLangLabel}</a>`
+    : '';
+  const alternates = altPath
+    ? `  <link rel="alternate" hreflang="${ui.lang}" href="${pageUrl}" />
+  <link rel="alternate" hreflang="${ui.otherLang}" href="${SITE.origin}${altPath}" />
+  <link rel="alternate" hreflang="x-default" href="${SITE.origin}/${article.slug}/" />`
+    : '';
+  const robots = article.noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1';
 
   return `<!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="${ui.lang}" dir="${ui.dir}">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${esc(article.title)}</title>
   <meta name="description" content="${esc(article.description)}" />
-  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+  <meta name="robots" content="${robots}" />
   <link rel="canonical" href="${pageUrl}" />
-  <meta name="author" content="${esc(SITE.author)}" />
+${alternates}
+  <meta name="author" content="${esc(author)}" />
   <meta property="og:type" content="article" />
   <meta property="og:site_name" content="${esc(SITE.name)}" />
-  <meta property="og:locale" content="ar_EG" />
+  <meta property="og:locale" content="${article.lang === 'en' ? 'en_US' : 'ar_EG'}" />
   <meta property="og:title" content="${esc(article.title)}" />
   <meta property="og:description" content="${esc(article.description)}" />
   <meta property="og:url" content="${pageUrl}" />
@@ -165,27 +276,30 @@ export function renderArticle(article) {
 ${CSS}
   </style>
   <script type="application/ld+json">
-${structuredData(article)}
+${structuredData(article, ui)}
   </script>
 </head>
 <body>
-  <a class="skip" href="#content">تخطَّ إلى المحتوى</a>
+  <a class="skip" href="#content">${ui.skip}</a>
 
   <header class="site-header">
     <div class="wrap">
-      <a class="brand" href="/" aria-label="NutriCare — الصفحة الرئيسية">
+      <a class="brand" href="/" aria-label="${ui.homeAria}">
         ${brandMark()}
         <span class="brand-text">
           <span class="brand-name" dir="ltr">NutriCare</span>
-          <span class="brand-sub">${esc(SITE.tagline)}</span>
+          <span class="brand-sub">${esc(tagline)}</span>
         </span>
       </a>
-      <nav class="header-nav" aria-label="روابط الموقع">
-        <a href="/">الرئيسية</a>
-        <a href="/#/certificates">الشهادات والاعتمادات</a>
-        <a href="${SITE.whatsappShort}" target="_blank" rel="noreferrer">واتساب</a>
+      <nav class="header-nav" aria-label="${ui.navAria}">
+        <a href="/">${ui.home}</a>
+        <a href="/#/certificates">${ui.navCerts}</a>
+        <a href="${SITE.whatsappShort}" target="_blank" rel="noreferrer">${ui.navWhats}</a>
       </nav>
-      <a class="btn btn-primary btn-sm" href="/#/register">سجّل الآن</a>
+      <div class="header-actions">
+        ${langPill}
+        <a class="btn btn-primary btn-sm" href="/#/register">${ui.ctaTop}</a>
+      </div>
     </div>
   </header>
 
@@ -195,17 +309,11 @@ ${structuredData(article)}
         <p class="eyebrow">${esc(article.eyebrow)}</p>
         <h1>${esc(article.h1)}</h1>
         <p class="lead">${esc(article.lead)}</p>
-        <div class="meta-row">
-          <span>${iconClock} قراءة في ${esc(article.readingTime)}</span>
-          <span>آخر تحديث: ${esc(article.updatedLabel)}</span>
-          <span>إشراف: ${esc(SITE.author)}</span>
-        </div>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="/#/register">ابدأ متابعتك ${iconArrow}</a>
-          <a class="btn btn-wa" href="${SITE.whatsapp}" target="_blank" rel="noreferrer">${iconWhatsapp} اسألي على واتساب</a>
+          <a class="btn btn-primary" href="/#/register">${ui.startFollow} ${iconArrow}</a>
+          <a class="btn btn-wa" href="${whatsapp}" target="_blank" rel="noreferrer">${iconWhatsapp} ${ui.askWhats}</a>
         </div>
       </div>
-      ${heroCard(article)}
     </div>
   </div>
 
@@ -213,38 +321,38 @@ ${structuredData(article)}
     <article class="prose">
       <p class="lede">${article.intro}</p>
 ${article.body}
-      ${faqHtml(article.faq, article.faqIntro)}
+      ${faqHtml(article, ui)}
 
       <div class="author">
-        <span class="author-mark" aria-hidden="true">ه</span>
-        <p><b>${esc(SITE.author)}</b> — ${esc(SITE.authorTitle)}.<br />
-        المحتوى هنا معلومات عامة ومش بديل عن الطبيب المعالج، والخطط الغذائية الفردية بتتظبط على حالتك وتحاليلك وأدويتك.</p>
+        <span class="author-mark" aria-hidden="true">${article.lang === 'en' ? 'H' : 'ه'}</span>
+        <p><b>${esc(author)}</b> — ${esc(article.lang === 'en' ? SITE.authorTitleEn : SITE.authorTitle)}.<br />
+        ${ui.authorNote}</p>
       </div>
 
       <div class="cta-band">
         <div>
-          <h2>عايزة خطة على حالتك مش على النت؟</h2>
-          <p>المتابعة شهرية وأونلاين بالكامل من خلال الموقع: بتسجّل وجباتك وقياساتك، وأنا ببص على الأنماط وأعدّل الخطة. مفيش كشف ولا فحص ولا تحاليل.</p>
+          <h2>${ui.ctaBandTitle}</h2>
+          <p>${ui.ctaBandText}</p>
         </div>
         <div class="hero-actions">
-          <a class="btn btn-white" href="/#/register">اشترك في المتابعة</a>
-          <a class="btn btn-wa" href="${SITE.whatsapp}" target="_blank" rel="noreferrer">${iconWhatsapp} واتساب</a>
+          <a class="btn btn-white" href="/#/register">${ui.ctaBandBtn}</a>
+          <a class="btn btn-wa" href="${whatsapp}" target="_blank" rel="noreferrer">${iconWhatsapp} ${ui.waFloat}</a>
         </div>
       </div>
     </article>
 
     <aside class="aside">
       <div class="aside-card">
-        <h2>متابعة تغذية أونلاين</h2>
-        <p>خطة فردية شهرية بإشراف أخصائية تغذية علاجية، من غير كشف ولا فحص طبي.</p>
-        <a class="btn btn-primary" href="/#/register">سجّل وابدأ</a>
-        <a class="btn btn-ghost" href="${SITE.whatsapp}" target="_blank" rel="noreferrer">${iconWhatsapp} اسألي الأول</a>
+        <h2>${ui.asideTitle}</h2>
+        <p>${ui.asideText}</p>
+        <a class="btn btn-primary" href="/#/register">${ui.asideBtn}</a>
+        <a class="btn btn-ghost" href="${whatsapp}" target="_blank" rel="noreferrer">${iconWhatsapp} ${ui.asideBtn2}</a>
       </div>
-      ${relatedHtml(article.related)}
+      ${relatedHtml(article, ui)}
       <div class="aside-card">
-        <p class="aside-title">الأسعار والباقات</p>
-        <p>الأسعار الحالية موجودة على الصفحة الرئيسية للموقع.</p>
-        <a class="btn btn-ghost" href="/">الصفحة الرئيسية</a>
+        <p class="aside-title">${ui.priceTitle}</p>
+        <p>${ui.priceText}</p>
+        <a class="btn btn-ghost" href="/">${ui.priceBtn}</a>
       </div>
     </aside>
   </main>
@@ -252,33 +360,33 @@ ${article.body}
   <footer class="site-footer">
     <div class="wrap footer-grid">
       <div>
-        <a class="brand" href="/" aria-label="NutriCare — الصفحة الرئيسية">
+        <a class="brand" href="/" aria-label="${ui.homeAria}">
           ${brandMark()}
           <span class="brand-text">
             <span class="brand-name" dir="ltr">NutriCare</span>
-            <span class="brand-sub">${esc(SITE.tagline)}</span>
+            <span class="brand-sub">${esc(tagline)}</span>
           </span>
         </a>
-        <p style="margin-top:12px">متابعة تغذية علاجية أونلاين للسمنة والنحافة وأمراض القلب والضغط والسكري، بإشراف ${esc(SITE.author)}.</p>
+        <p style="margin-top:12px">${esc(ui.footerNote(author))}</p>
       </div>
       <div>
-        <h3>روابط سريعة</h3>
+        <h3>${ui.quickLinks}</h3>
         <ul>
-          <li><a href="/">الصفحة الرئيسية</a></li>
-          <li><a href="/#/certificates">الشهادات والاعتمادات</a></li>
-          <li><a href="/#/register">إنشاء حساب مريض</a></li>
-          <li><a href="/#/login">تسجيل الدخول</a></li>
+          <li><a href="/">${ui.home}</a></li>
+          <li><a href="/#/certificates">${ui.navCerts}</a></li>
+          <li><a href="/#/register">${ui.linkRegister}</a></li>
+          <li><a href="/#/login">${ui.linkLogin}</a></li>
         </ul>
       </div>
       <div>
-        <h3>تنبيه صحي</h3>
-        <p>المحتوى والخطط الغذائية إرشادية ولا تُغني عن الطبيب المعالج أو تعديل الأدوية. في حالات الطوارئ توجه لأقرب مستشفى.</p>
+        <h3>${ui.healthTitle}</h3>
+        <p>${ui.healthText}</p>
       </div>
     </div>
-    <div class="footer-bottom wrap">© 2026 <span dir="ltr">NutriCare</span> — جميع الحقوق محفوظة.</div>
+    <div class="footer-bottom wrap">© 2026 <span dir="ltr">NutriCare</span> — ${ui.rights}</div>
   </footer>
 
-  <a class="wa-float" href="${SITE.whatsapp}" target="_blank" rel="noreferrer" aria-label="تواصل عبر واتساب">${iconWhatsapp}<span>واتساب</span></a>
+  <a class="wa-float" href="${whatsapp}" target="_blank" rel="noreferrer" aria-label="${ui.waFloat}">${iconWhatsapp}<span>${ui.waFloat}</span></a>
   <script>
     // A section a visitor lands on directly (from a search result, for example)
     // opens itself, so the answer is never hidden behind a closed box.
@@ -292,6 +400,30 @@ ${article.body}
       }
       openTarget();
       window.addEventListener('hashchange', openTarget);
+    })();
+
+    // Language: the site remembers the visitor's choice in localStorage under
+    // nutricare.lang, the same key the React app uses. The pill below sends a
+    // visitor to the same page in the other language, and a visitor whose saved
+    // language does not match this page is moved to the matching one once.
+    (function () {
+      var PAGE_LANG = '${ui.lang}';
+      var pill = document.querySelector('.lang-pill');
+      if (pill) {
+        pill.addEventListener('click', function () {
+          try { window.localStorage.setItem('nutricare.lang', pill.getAttribute('data-lang')); } catch (e) {}
+        });
+      }
+      if (!pill) return;
+      try {
+        var param = new URLSearchParams(window.location.search).get('lang');
+        var saved = param || window.localStorage.getItem('nutricare.lang');
+        if (saved && (saved === 'ar' || saved === 'en') && saved !== PAGE_LANG && !window.sessionStorage.getItem('nutricare.lang-bounce')) {
+          window.sessionStorage.setItem('nutricare.lang-bounce', '1');
+          window.localStorage.setItem('nutricare.lang', saved);
+          window.location.replace(pill.getAttribute('href'));
+        }
+      } catch (e) {}
     })();
   </script>
 </body>

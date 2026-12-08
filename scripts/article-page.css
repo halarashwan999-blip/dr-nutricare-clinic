@@ -180,10 +180,11 @@ img { max-width: 100%; height: auto; }
 }
 @media (min-width: 900px) {
   .hero-inner {
-    grid-template-columns: minmax(0, 1.1fr) 340px;
+    grid-template-columns: minmax(0, 1fr);
     gap: 40px;
     padding-block: 44px 40px;
   }
+  .hero-copy { max-width: 760px; }
 }
 
 .hero-card {
@@ -561,3 +562,24 @@ img { max-width: 100%; height: auto; }
   .site-header, .wa-float, .cta-band, .aside, .hero-actions { display: none !important; }
   body { background: #fff; }
 }
+
+/* ---------- language pill ---------- */
+.header-actions { display: flex; align-items: center; gap: 8px; }
+.lang-pill {
+  display: inline-flex; align-items: center; line-height: 1;
+  border: 1px solid var(--border); background: var(--surface); border-radius: 999px;
+  padding: 8px 14px; font-size: 13px; font-weight: 600; color: var(--fg); text-decoration: none;
+}
+.lang-pill:hover { border-color: var(--accent); color: var(--accent); }
+@media (max-width: 600px) {
+  .header-nav { display: none; }
+  .header-actions .btn-sm { display: none; }
+  .lang-pill { padding: 7px 11px; font-size: 12px; }
+  .brand-sub { font-size: 10px; }
+}
+
+/* ---------- English (LTR) page ---------- */
+[dir="ltr"] body { line-height: 1.8; }
+[dir="ltr"] .wa-float { left: auto; right: 18px; }
+
+[dir="ltr"] .hero-actions .btn-primary svg { transform: scaleX(-1); }
