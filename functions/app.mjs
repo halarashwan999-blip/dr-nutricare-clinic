@@ -21,8 +21,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 // Printed on every payment invoice.
 const INVOICE_ISSUER = {
-  name: 'هالة رشوان',
-  title: 'أخصائية تغذية علاجية مقيدة بجدول الأخصائيين بنقابة الصيادلة',
+  name: 'د. هالة رشوان',
+  title: 'أخصائية تغذية علاجية',
   phone: '01022972812',
   email: 'halarashwan999@gmail.com',
 };

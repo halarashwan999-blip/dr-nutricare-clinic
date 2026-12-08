@@ -227,6 +227,7 @@ export function LandingPage() {
           <div>
             <p className="text-sm font-semibold">روابط سريعة</p>
             <ul className="mt-3 space-y-2 text-xs text-muted-foreground">
+              <li><a href="/diabetes-diet/" className="hover:text-foreground">نظام غذائي لمرضى السكري</a></li>
               <li><a href="#/certificates" className="hover:text-foreground">الشهادات والاعتمادات</a></li>
               <li><a href="#/register" className="hover:text-foreground">إنشاء حساب مريض</a></li>
               <li><a href="#/login" className="hover:text-foreground">تسجيل الدخول</a></li>

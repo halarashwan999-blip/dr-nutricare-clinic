@@ -78,7 +78,7 @@ export function PatientQuestions() {
           <div className="card-soft p-5">
             <span className="flex size-10 items-center justify-center rounded-xl bg-secondary text-primary"><MessageCircle className="size-5" /></span>
             <p className="mt-3 font-semibold">تواصل مباشر</p>
-            <p className="mt-1 text-xs leading-6 text-muted-foreground">للاستفسارات السريعة أو حجز موعد، تواصل مع هالة رشوان مباشرة.</p>
+            <p className="mt-1 text-xs leading-6 text-muted-foreground">للاستفسارات السريعة أو حجز موعد، تواصل مع د. هالة رشوان مباشرة.</p>
             <div className="mt-3 space-y-2 text-xs">
               <a href={CONTACT.whatsapp} target="_blank" rel="noreferrer" className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 font-semibold text-emerald-900 hover:bg-emerald-100">
                 واتساب <span dir="ltr">{CONTACT.phone}</span>

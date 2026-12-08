@@ -106,7 +106,7 @@ export function InvoicePage({ id }: { id: string }) {
             <p className="mt-1">هذه الفاتورة صادرة إلكترونيًا من NutriCare مقابل باقة المتابعة المذكورة أعلاه، ولا تُعد إيصالًا طبيًا.</p>
           </div>
 
-          <p className="mt-6 text-center text-[11px] text-muted-foreground">شكرًا لثقتك — هالة رشوان</p>
+          <p className="mt-6 text-center text-[11px] text-muted-foreground">شكرًا لثقتك — د. هالة رشوان</p>
         </div>
       )}
     </div>

@@ -8,9 +8,15 @@
    3. Build files (/assets/...) carry a content hash in their name, so a cached
       copy can never be out of date: a new deploy produces new file names.
    4. A new deploy reaches installed copies on the next open, because the page
-      load is fetched from the network before anything else. */
+      load is fetched from the network before anything else.
+   5. Only the app shell is stored under '/index.html'. A page with its own path
+      (an article, for example) is stored under its own URL, so an offline
+      reload of an article never replaces the cached shell. */
 
-const CACHE = 'nutricare-shell-v1';
+const CACHE = 'nutricare-shell-v2';
+// Paths that render the single-page app. Everything else with a real path
+// (like /diabetes-diet/) is a separate document and keeps its own cache entry.
+const SHELL_PATHS = new Set(['/', '/index.html']);
 const SHELL = ['/index.html', '/favicon.svg', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
@@ -42,16 +48,18 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/functions/')) return; // never cache data
 
   if (request.mode === 'navigate') {
+    const isShell = SHELL_PATHS.has(url.pathname);
     event.respondWith((async () => {
       try {
         const fresh = await fetch(request);
         if (fresh && fresh.ok) {
           const cache = await caches.open(CACHE);
-          await put(cache, '/index.html', fresh.clone());
+          await put(cache, isShell ? '/index.html' : request, fresh.clone());
         }
         return fresh;
       } catch (error) {
-        const cached = await caches.match('/index.html');
+        // Offline: the page the visitor asked for first, then the app shell.
+        const cached = (await caches.match(request)) || (await caches.match('/index.html'));
         return cached || Response.error();
       }
     })());
