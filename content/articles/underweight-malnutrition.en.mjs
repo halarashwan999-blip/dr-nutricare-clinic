@@ -32,17 +32,7 @@ export default {
           <p>The follow-up plan is not a substitute for the medication your doctor has prescribed.</p>
           <p>This page is general advice, not a plan for your case.</p>
         </div>
-        <ul>
-          <li>Make breakfast a fixed habit, and do not start the day on coffee or tea.</li>
-          <li>Eat something small every two to three hours; snacks move the needle more than one big meal.</li>
-          <li>An easy, energy-dense snack: tahini, peanut butter, nuts, dates, or yoghurt with olive oil.</li>
-          <li>Protein in every meal and snack; if you cannot eat much at once, get protein and energy together.</li>
-          <li>Drink fluids between meals, not with them, so they do not take the place of food.</li>
-          <li>A light snack before bed helps if your weight is flat and not moving up.</li>
-          <li>Simple resistance exercise at home twice a week builds muscle rather than fat.</li>
-          <li>Weigh yourself once a week on the same scale, and watch the direction rather than the daily number.</li>
-        </ul>
-      </section>
+</section>
 
       <section id="doctor">
         <h2>When to go back to your doctor</h2>
