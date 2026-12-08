@@ -56,9 +56,11 @@ export function LandingPage() {
           <nav className="hidden items-center gap-6 text-sm font-medium text-muted-foreground md:flex" aria-label="روابط الموقع">
             <a href="#/certificates" className="hover:text-foreground">الشهادات والاعتمادات</a>
             <button type="button" onClick={() => scrollTo('pricing')} className="hover:text-foreground">الأسعار</button>
+            <a href={getLang() === 'en' ? '/en/payment/' : '/payment/'} className="hover:text-foreground">{getLang() === 'en' ? 'Payment' : 'الدفع'}</a>
             <button type="button" onClick={() => scrollTo('contact')} className="hover:text-foreground">تواصل</button>
           </nav>
           <div className="flex items-center gap-2">
+            <a href={getLang() === 'en' ? '/en/payment/' : '/payment/'} className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold md:hidden">{getLang() === 'en' ? 'Payment' : 'الدفع'}</a>
             <LangSwitch />
             {user ? (
               <Button asChild size="sm" className="rounded-full px-4">

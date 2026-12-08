@@ -37,6 +37,7 @@ const UI = {
     homeAria: 'NutriCare — الصفحة الرئيسية',
     navAria: 'روابط الموقع',
     navCerts: 'الشهادات والاعتمادات',
+    navPayment: 'الدفع',
     navWhats: 'واتساب',
     ctaTop: 'سجّل الآن',
     startFollow: 'ابدأ متابعتك',
@@ -79,6 +80,7 @@ const UI = {
     homeAria: 'NutriCare — home page',
     navAria: 'Site links',
     navCerts: 'Certificates',
+    navPayment: 'Payment',
     navWhats: 'WhatsApp',
     ctaTop: 'Sign up',
     startFollow: 'Start your follow-up',
@@ -215,22 +217,25 @@ function structuredData(article, ui) {
   const pageUrl = `${SITE.origin}${articlePath(article)}`;
   const author = article.lang === 'en' ? SITE.authorEn : SITE.author;
   const authorTitle = article.lang === 'en' ? SITE.authorTitleEn : SITE.authorTitle;
+  const webpage = {
+    '@type': article.condition ? 'MedicalWebPage' : 'WebPage',
+    '@id': `${pageUrl}#webpage`,
+    url: pageUrl,
+    name: article.title,
+    description: article.description,
+    inLanguage: article.lang === 'en' ? 'en' : 'ar-EG',
+    datePublished: article.published,
+    dateModified: article.updated,
+    author: { '@type': 'Person', name: author, jobTitle: authorTitle },
+    publisher: { '@type': 'Organization', name: SITE.name, url: `${SITE.origin}/` },
+    isPartOf: { '@id': `${SITE.origin}/#clinic` },
+  };
+  if (article.condition) {
+    webpage.about = { '@type': 'MedicalCondition', name: article.condition.name, alternateName: article.condition.en };
+    webpage.audience = { '@type': 'Patient' };
+  }
   const graph = [
-    {
-      '@type': 'MedicalWebPage',
-      '@id': `${pageUrl}#webpage`,
-      url: pageUrl,
-      name: article.title,
-      description: article.description,
-      inLanguage: article.lang === 'en' ? 'en' : 'ar-EG',
-      datePublished: article.published,
-      dateModified: article.updated,
-      about: { '@type': 'MedicalCondition', name: article.condition.name, alternateName: article.condition.en },
-      audience: { '@type': 'Patient' },
-      author: { '@type': 'Person', name: author, jobTitle: authorTitle },
-      publisher: { '@type': 'Organization', name: SITE.name, url: `${SITE.origin}/` },
-      isPartOf: { '@id': `${SITE.origin}/#clinic` },
-    },
+    webpage,
     {
       '@type': 'BreadcrumbList',
       itemListElement: [
@@ -325,9 +330,11 @@ ${structuredData(article, ui)}
       <nav class="header-nav" aria-label="${ui.navAria}">
         <a href="${localizeHref('/', ui.lang)}">${ui.home}</a>
         <a href="${localizeHref('/#/certificates', ui.lang)}">${ui.navCerts}</a>
+        <a href="${ui.lang === 'en' ? '/en/payment/' : '/payment/'}">${ui.navPayment}</a>
         <a href="${SITE.whatsappShort}" target="_blank" rel="noreferrer">${ui.navWhats}</a>
       </nav>
       <div class="header-actions">
+        <a class="pay-tab" href="${ui.lang === 'en' ? '/en/payment/' : '/payment/'}">${ui.navPayment}</a>
         ${langPill}
         <a class="btn btn-primary btn-sm" href="${localizeHref('/#/register', ui.lang)}">${ui.ctaTop}</a>
       </div>
@@ -350,7 +357,7 @@ ${structuredData(article, ui)}
 
   <main class="wrap article-shell" id="content">
     <article class="prose">
-      <p class="lede">${article.intro}</p>
+      ${article.intro ? `<p class="lede">${article.intro}</p>` : ''}
 ${article.body}
       ${faqHtml(article, ui)}
 

@@ -565,7 +565,20 @@ img { max-width: 100%; height: auto; }
   padding: 8px 14px; font-size: 13px; font-weight: 600; color: var(--fg); text-decoration: none;
 }
 .lang-pill:hover { border-color: var(--accent); color: var(--accent); }
+.pay-tab { display: none; }
 @media (max-width: 600px) {
+  .pay-tab {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 999px;
+    padding: 7px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--fg);
+    text-decoration: none;
+  }
   .header-nav { display: none; }
   .header-actions .btn-sm { display: none; }
   .lang-pill { padding: 7px 11px; font-size: 12px; }
