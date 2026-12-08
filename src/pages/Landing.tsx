@@ -105,7 +105,7 @@ export function LandingPage() {
                 <li className="flex items-center gap-1.5"><Stethoscope className="size-4 text-primary" /> إشراف أخصائية تغذية علاجية</li>
                 <li className="flex items-center gap-1.5"><ShieldCheck className="size-4 text-primary" /> بياناتك محمية ومشفّرة</li>
               </ul>
-              <InstallApp className="mt-6 text-start" />
+              <InstallApp address="m" className="mt-6 text-start" />
             </div>
 
             <div className="relative mx-auto w-full max-w-lg">

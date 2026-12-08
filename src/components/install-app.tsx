@@ -12,9 +12,13 @@ function alreadyInstalled() {
 
 // A small, dismissible card that offers to put the site on the phone's home
 // screen: the real install prompt on Android, and the Safari steps on iPhone.
-export function InstallApp({ className = '' }: { className?: string }) {
+export function InstallApp({ className = '', address = 'f' }: { className?: string; address?: 'f' | 'm' }) {
+  // 'f' is the patient dashboard wording; the public pages use the masculine
+  // address the rest of the site uses.
+  const masc = address === 'm';
   const [promptEvent, setPromptEvent] = useState<InstallPromptEvent | null>(null);
   const [iphone, setIphone] = useState(false);
+  const [androidHint, setAndroidHint] = useState(false);
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -38,7 +42,19 @@ export function InstallApp({ className = '' }: { className?: string }) {
     };
     show();
     window.addEventListener('nutricare:install-available', show);
-    return () => window.removeEventListener('nutricare:install-available', show);
+    // Android Chrome sometimes keeps the prompt back (it was dismissed before,
+    // or the app is already installed). Show the browser-menu steps instead of
+    // leaving the visitor with nothing.
+    const timer = window.setTimeout(() => {
+      if (!installPrompt() && /android/i.test(ua) && /chrome|crios/i.test(ua)) {
+        setAndroidHint(true);
+        setVisible(true);
+      }
+    }, 2500);
+    return () => {
+      window.removeEventListener('nutricare:install-available', show);
+      window.clearTimeout(timer);
+    };
   }, []);
 
   function dismiss() {
@@ -65,21 +81,25 @@ export function InstallApp({ className = '' }: { className?: string }) {
       >
         <X className="size-4" />
       </button>
-      <p className="text-sm font-semibold">ثبّتي الموقع كتطبيق على موبايلك</p>
+      <p className="text-sm font-semibold">{masc ? 'ثبّت الموقع كتطبيق على موبايلك' : 'ثبّتي الموقع كتطبيق على موبايلك'}</p>
       {iphone ? (
         <p className="mt-1 text-xs leading-6 text-muted-foreground">
-          من سفاري: اضغطي زر المشاركة <Share className="mx-0.5 inline size-3.5 align-[-2px]" /> ثم «إضافة إلى الشاشة الرئيسية».
+          {masc ? 'من سفاري: اضغط زر المشاركة' : 'من سفاري: اضغطي زر المشاركة'} <Share className="mx-0.5 inline size-3.5 align-[-2px]" /> ثم «إضافة إلى الشاشة الرئيسية».
         </p>
       ) : (
         <>
           <p className="mt-1 text-xs leading-6 text-muted-foreground">أيقونة على شاشة موبايلك، وتفتح على طول من غير شريط المتصفح.</p>
-          <button
-            type="button"
-            onClick={() => void add()}
-            className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground"
-          >
-            <Download className="size-3.5" /> إضافة التطبيق
-          </button>
+          {androidHint && !promptEvent ? (
+            <p className="mt-1.5 text-xs leading-6 text-muted-foreground">من قائمة المتصفح ⋮ اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».</p>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void add()}
+              className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground"
+            >
+              <Download className="size-3.5" /> إضافة التطبيق
+            </button>
+          )}
         </>
       )}
     </div>

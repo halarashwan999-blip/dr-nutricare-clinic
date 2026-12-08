@@ -295,6 +295,9 @@ ${alternates}
   <meta property="og:image" content="${ogImage}" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:secure_url" content="${ogImage}" />
+  <meta property="og:image:alt" content="${esc('NutriCare — ' + article.h1)}" />
   <meta property="article:published_time" content="${esc(article.published)}" />
   <meta property="article:modified_time" content="${esc(article.updated)}" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -303,6 +306,7 @@ ${alternates}
   <meta name="twitter:image" content="${ogImage}" />
   <meta name="theme-color" content="#175c3a" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />

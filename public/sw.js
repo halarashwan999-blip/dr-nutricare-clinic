@@ -13,11 +13,11 @@
       (an article, for example) is stored under its own URL, so an offline
       reload of an article never replaces the cached shell. */
 
-const CACHE = 'nutricare-shell-v2';
+const CACHE = 'nutricare-shell-v3';
 // Paths that render the single-page app. Everything else with a real path
 // (like /diabetes-diet/) is a separate document and keeps its own cache entry.
 const SHELL_PATHS = new Set(['/', '/index.html']);
-const SHELL = ['/index.html', '/favicon.svg', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/manifest.webmanifest'];
+const SHELL = ['/index.html', '/favicon.svg', '/favicon.ico', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
