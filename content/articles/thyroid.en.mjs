@@ -19,6 +19,9 @@ export default {
   updatedLabel: 'December 2026',
   condition: { name: 'Thyroid disorders', en: 'أمراض الغدة الدرقية' },
 
+  intro:
+    'Short advice for thyroid conditions, and the actual plan is built around your case while you follow up with your doctor.',
+
 
   body: `<section id="before">
         <h2>Before you start</h2>

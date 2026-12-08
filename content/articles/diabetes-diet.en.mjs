@@ -24,7 +24,7 @@ export default {
 
 
   intro:
-    'Short tips for people with diabetes.',
+    'Short advice for diabetes, and the actual plan is built around your case while you follow up with your doctor.',
 
   body: `<section id="before">
         <h2>Before you start</h2>

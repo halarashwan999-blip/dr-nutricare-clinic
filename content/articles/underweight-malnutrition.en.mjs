@@ -22,7 +22,7 @@ export default {
 
 
   intro:
-    'Short tips for people who are underweight or malnourished. Being underweight and malnutrition are not the same thing, and neither is always about eating too little.',
+    'Short advice for underweight and malnutrition, and the actual plan is built around your case while you follow up with your doctor.',
 
   body: `<section id="before">
         <h2>Before you start</h2>

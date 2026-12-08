@@ -21,7 +21,7 @@ export default {
 
 
   intro:
-    'Short tips for people with heart disease. Saturated fat and salt matter a great deal for your health.',
+    'Short advice for heart conditions, and the actual plan is built around your case while you follow up with your doctor.',
 
   body: `<section id="before">
         <h2>Before you start</h2>

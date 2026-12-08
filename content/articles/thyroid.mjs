@@ -19,6 +19,9 @@ export default {
   updatedLabel: 'ديسمبر ٢٠٢٦',
   condition: { name: 'أمراض الغدة الدرقية', en: 'Thyroid disorders' },
 
+  intro:
+    'نصائح قصيرة لمرضى الغدة، والخطة الفعلية بتتبني على حالتك في المتابعة مع طبيبك.',
+
 
   body: `<section id="before">
         <h2>قبل ما تبدأ</h2>
