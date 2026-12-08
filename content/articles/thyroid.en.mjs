@@ -29,10 +29,10 @@ export default {
           <p>This page is general advice, not a plan for your case.</p>
         </div>
         <ul>
-          <li>Iodine matters for the thyroid, but more is not better: keep the salt at home iodised, and do not start iodine supplements on your own.</li>
-          <li>Eating fish, and oily fish regularly, gives the body the iodine it needs, and that is an important point in treating hypothyroidism.</li>
-          <li>Cabbage, cauliflower and turnip: cook them rather than eating them raw, and in reasonable amounts.</li>
-          <li>Put a protein with every meal, especially if your weight is climbing.</li>
+          <li>Iodine matters for the thyroid: keep iodised salt on your table every day.</li>
+          <li>Eating fish, and oily fish regularly, gives the body the iodine it needs, and that is an important point in treating low thyroid hormone levels.</li>
+          <li>Cabbage and cauliflower: cook them rather than eating them raw, and in reasonable amounts.</li>
+          <li>Add a protein to every meal.</li>
           <li>Vegetables and fibre help you feel full and keep things moving, and they take the place of a lot of ready-made food.</li>
           <li>Track your weight on the same scale regularly; a sudden change is worth raising with your doctor.</li>
           <li>Daily movement helps your energy and mood; if you tire quickly, start with easy walking.</li>
