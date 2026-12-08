@@ -582,6 +582,11 @@ img { max-width: 100%; height: auto; }
 
 /* ---------- language pill ---------- */
 .header-actions { display: flex; align-items: center; gap: 8px; }
+/* the CTA, the language pill and the pay tab share one height, so the
+   row is as tall as the logo and the logo keeps the same 12px top gap
+   as the rest of the site */
+.header-actions .btn { line-height: 1; padding-block: 8px; }
+.pay-tab { line-height: 1; }
 .lang-pill {
   display: inline-flex; align-items: center; line-height: 1;
   border: 1px solid var(--border); background: var(--surface); border-radius: 999px;
