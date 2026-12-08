@@ -1,8 +1,7 @@
 import {
-  ArrowLeft, Check, CreditCard, HeartHandshake, Mail, MessageCircle, Repeat, ShieldCheck, Sparkles, Stethoscope, UserRound, Video, Wallet,
+  ArrowLeft, CreditCard, HeartHandshake, Mail, MessageCircle, Repeat, ShieldCheck, Sparkles, Stethoscope, UserRound, Video, Wallet,
 } from 'lucide-react';
 import { useSession } from '@/session';
-import { useCatalog } from '@/catalog';
 import { Logo } from '@/components/brand';
 import { AboutIntroSection } from '@/components/about-intro';
 import { Badge } from '@/components/ui-kit';
@@ -10,14 +9,6 @@ import { Button } from '@/components/ui/button';
 import { CONTACT } from '@/site';
 import { LangSwitch, getLang } from '@/i18n';
 import { InstallApp } from '@/components/install-app';
-import { fmtMoney } from '@/utils';
-import type { PaymentKind } from '@/types';
-
-const fallbackPrices: Record<PaymentKind, { amount: number; label: string; note: string; days: number }> = {
-  consultation: { amount: 150, label: 'استشارة أولى', note: 'تقييم شامل ووضع الخطة الغذائية', days: 0 },
-  monthly: { amount: 500, label: 'متابعة شهرية', note: 'متابعة أونلاين لمدة 30 يومًا', days: 30 },
-  quarter: { amount: 1250, label: 'خطة 3 شهور', note: 'خصم 250 ج.م عن الدفع الشهري', days: 90 },
-};
 
 const WHY_ITEMS = [
   { Icon: Wallet, text: 'دفع إلكتروني عبر فودافون كاش' },
@@ -44,8 +35,6 @@ const ARTICLES = [
 
 export function LandingPage() {
   const { user } = useSession();
-  const { catalog } = useCatalog();
-  const pricing = catalog?.pricing ?? fallbackPrices;
   const homeForRole = user?.role === 'dietitian' ? '#/clinic/overview' : '#/app/overview';
 
   return (
@@ -153,43 +142,22 @@ export function LandingPage() {
         <section id="pricing" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-14 sm:px-6 lg:py-16">
           <div className="mx-auto max-w-2xl text-center">
             <Badge tone="amber"><CreditCard className="size-3.5" /> أسعار واضحة</Badge>
-            <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">اختر ما يناسب متابعتك</h2>
-            <p className="mt-3 text-sm leading-7 text-muted-foreground sm:text-base">الدفع عبر فودافون كاش، وكل الأسعار بالجنيه المصري.</p>
+            <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">الأسعار وطرق الدفع</h2>
+            <p className="mt-3 text-sm leading-7 text-muted-foreground sm:text-base">فودافون كاش من داخل مصر، وPayPal من خارجها.</p>
           </div>
 
-          <div className="mt-8 grid gap-4 lg:grid-cols-3">
-            {(['consultation', 'monthly', 'quarter'] as PaymentKind[]).map((kind) => {
-              const plan = pricing[kind];
-              const featured = kind === 'quarter';
-              return (
-                <article key={kind} className={`card-soft relative flex flex-col p-6 ${featured ? 'border-primary/40 ring-1 ring-primary/20' : ''}`}>
-                  {featured && <Badge tone="amber" className="absolute -top-3 right-6">الأكثر توفيرًا</Badge>}
-                  <p className="text-sm font-semibold text-muted-foreground">{plan.label}</p>
-                  <p className="mt-3 flex items-baseline gap-1">
-                    <span className="text-4xl font-bold">{fmtMoney(plan.amount)}</span>
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">{kind === 'consultation' ? 'دفعة واحدة' : kind === 'monthly' ? 'كل 30 يومًا' : 'لمدة 90 يومًا'}</p>
-                  <p className="mt-3 rounded-xl bg-secondary/60 px-3 py-2 text-xs leading-6 text-secondary-foreground">{plan.note}</p>
-                  <ul className="mt-4 flex-1 space-y-2.5 text-xs text-muted-foreground">
-                    {(kind === 'consultation'
-                      ? ['تقييم الحالة ووضع الخطة', 'خطة غذائية أساسية', 'وصول لكامل أدوات المتابعة']
-                      : kind === 'monthly'
-                        ? ['متابعة أونلاين شهرية', 'تعديل الخطة حسب القياسات', 'مواعيد ورابط متابعة إلكتروني']
-                        : ['3 شهور متابعة متواصلة', 'خصم 250 ج.م عن الدفع الشهري', 'مراجعة الخطة والقياسات شهريًا']
-                    ).map((line) => (
-                      <li key={line} className="flex items-center gap-2"><Check className="size-3.5 text-primary" /> {line}</li>
-                    ))}
-                  </ul>
-                  <Button asChild variant={featured ? 'default' : 'outline'} className="mt-6 rounded-full">
-                    <a href={user ? '#/app/billing' : '#/register'}>{user ? 'اذهب للدفع' : 'سجّل ثم ادفع'}</a>
-                  </Button>
-                </article>
-              );
-            })}
+          <div className="mt-8 flex flex-col items-center gap-3">
+            <Button asChild size="lg" className="h-12 rounded-full px-7 text-base shadow-lg shadow-primary/20">
+              <a href={getLang() === 'en' ? '/en/payment/' : '/payment/'}>
+                {getLang() === 'en' ? 'See prices and payment methods' : 'شوف الأسعار وطرق الدفع'} <ArrowLeft className="size-4" />
+              </a>
+            </Button>
+            <p className="max-w-md text-center text-xs leading-6 text-muted-foreground">
+              {getLang() === 'en'
+                ? 'All prices and payment methods, inside and outside Egypt, are on the payment page.'
+                : 'كل الأسعار وطرق الدفع، من داخل مصر وخارجها، في صفحة الدفع.'}
+            </p>
           </div>
-          <p className="mx-auto mt-6 max-w-2xl text-center text-[11px] leading-6 text-muted-foreground">
-            يُفعّل الحساب بعد التأكد من التحويل. الاستشارة الأولى لا تشمل فترة متابعة، ويمكن ترقيتها لاحقًا إلى باقة شهرية.
-          </p>
         </section>
 
         <section id="contact" className="scroll-mt-20 border-t border-border bg-card/50">
