@@ -28,16 +28,7 @@ export default {
           <p>The follow-up plan is not a substitute for the medication your doctor has prescribed.</p>
           <p>This page is general advice, not a plan for your case.</p>
         </div>
-        <ul>
-          <li>Iodine matters for the thyroid: keep iodised salt on your table every day.</li>
-          <li>Eating fish, and oily fish regularly, gives the body the iodine it needs, and that is an important point in treating low thyroid hormone levels.</li>
-          <li>Cabbage and cauliflower: cook them rather than eating them raw, and in reasonable amounts.</li>
-          <li>Add a protein to every meal.</li>
-          <li>Vegetables and fibre help you feel full and keep things moving.</li>
-          <li>Track your weight on the same scale regularly.</li>
-          <li>Daily movement, regularly; you can start with easy walking.</li>
-        </ul>
-      </section>
+</section>
 
       <section id="doctor">
         <h2>When to go back to your doctor</h2>

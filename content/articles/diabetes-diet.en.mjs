@@ -34,17 +34,7 @@ export default {
           <p>The follow-up plan is not a substitute for the medication your doctor has prescribed.</p>
           <p>This page is general advice, not a plan for your case.</p>
         </div>
-        <ul>
-          <li>Keep your meal times steady, and do not start the day on coffee or tea alone.</li>
-          <li>Put a protein in every meal: eggs, cheese, beans, fish or chicken. Protein slows how fast starches come in and keeps you full longer.</li>
-          <li>Juice and soft drinks are the easiest sugar to drink: keep them for occasions, and use water or unsweetened tea instead.</li>
-          <li>Whole fruit beats fruit juice: the whole piece fills you up more and takes longer to eat.</li>
-          <li>Choose whole starches such as baladi bread, oats and bulgur over white bread and white rice.</li>
-          <li>Sweets are not banned, but have them after a full meal rather than on an empty stomach, and less often.</li>
-          <li>Leave a gap between your last food of the day and sleep.</li>
-          <li>Eat slowly, and chew well; you notice you are full sooner.</li>
-        </ul>
-      </section>
+</section>
 
 
       <section id="doctor">

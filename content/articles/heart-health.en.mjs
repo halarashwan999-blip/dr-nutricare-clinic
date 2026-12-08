@@ -31,11 +31,7 @@ export default {
           <p>The follow-up plan is not a substitute for the medication your doctor has prescribed.</p>
           <p>This page is general advice, not a plan for your case.</p>
         </div>
-        <ul>
-          <li>Saturated fat and salt matter more than calories on their own.</li>
-          <li>No food is banned outright; what matters is how much, and which fat.</li>
-        </ul>
-      </section>
+</section>
 
       <section id="doctor">
         <h2>When to go back to your doctor</h2>
