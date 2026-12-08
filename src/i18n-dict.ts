@@ -13,7 +13,7 @@ export const DICT: Record<string, string> = {
   "تدريب على العادات": "Habit coaching",
   "الحالات الطبية تُحوَّل إلى طبيب": "Medical cases are referred to a doctor",
   "تغذية علاجية أونلاين بإشراف أخصائية | NutriCare": "Online clinical nutrition follow-up with a specialist | NutriCare",
-  "عيادة تغذية علاجية أونلاين داخل مصر: خطط غذائية فردية للسمنة والنحافة والقلب والضغط والسكري، ومتابعة شهرية بإشراف أخصائية تغذية علاجية.": "An online clinical nutrition clinic in Egypt: individual meal plans for obesity, underweight, heart, blood pressure and diabetes cases, with monthly follow-up under a clinical nutrition specialist.",
+  "تغذية علاجية أونلاين بإشراف أخصائية تغذية علاجية داخل مصر: خطط غذائية فردية للسمنة والنحافة والقلب والضغط والسكري، ومتابعة شهرية.": "Online clinical nutrition care in Egypt under a clinical nutrition specialist: individual meal plans for obesity, underweight, heart, blood pressure and diabetes cases, with monthly follow-up.",
   "تغذية علاجية ومتابعة أونلاين": "Online clinical nutrition follow-up",
   "متبقي": "remaining",
   "ينتهي في": "Ends",
