@@ -33,8 +33,8 @@ export default {
           <li>Eating fish, and oily fish regularly, gives the body the iodine it needs, and that is an important point in treating low thyroid hormone levels.</li>
           <li>Cabbage and cauliflower: cook them rather than eating them raw, and in reasonable amounts.</li>
           <li>Add a protein to every meal.</li>
-          <li>Vegetables and fibre help you feel full and keep things moving, and they take the place of a lot of ready-made food.</li>
-          <li>Track your weight on the same scale regularly; a sudden change is worth raising with your doctor.</li>
+          <li>Vegetables and fibre help you feel full and keep things moving.</li>
+          <li>Track your weight on the same scale regularly.</li>
           <li>Daily movement helps your energy and mood; if you tire quickly, start with easy walking.</li>
         </ul>
       </section>
