@@ -21,7 +21,7 @@ export default {
 
 
   intro:
-    'Short tips for people with heart disease. Fats and salt are the two things that matter most for heart health.',
+    'Short tips for people with heart disease. Saturated fat and salt matter a great deal for your health.',
 
   body: `<section id="before">
         <h2>Before you start</h2>
