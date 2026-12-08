@@ -358,8 +358,11 @@ img { max-width: 100%; height: auto; }
   font-weight: 600;
 }
 .prose p { margin: 0 0 14px; }
+/* Arabic sits tighter than Latin at the same line-height: give the body text a
+   little more air so descenders never touch the line below. */
+.prose p, .prose li { line-height: 2.05; }
 .prose ul, .prose ol { margin: 0 0 16px; padding-inline-start: 22px; }
-.prose li { margin-bottom: 8px; }
+.prose li { margin-bottom: 10px; }
 .prose li::marker { color: var(--accent); }
 .prose strong { font-weight: 700; }
 .prose > section:first-of-type h2 { margin-top: 4px; }
