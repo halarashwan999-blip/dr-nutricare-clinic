@@ -38,10 +38,17 @@ a { color: var(--accent); }
 
 img { max-width: 100%; height: auto; }
 
+/* One column for the whole article page: the header, the hero and the reading
+   column all share the same width and the same 16/24px inline padding, so the
+   logo lines up with the title and with the body text. */
 .wrap {
-  max-width: 1120px;
+  max-width: 880px;
   margin: 0 auto;
-  padding-inline: 20px;
+  padding-inline: 16px;
+}
+
+@media (min-width: 640px) {
+  .wrap { padding-inline: 24px; }
 }
 
 .skip {
@@ -81,6 +88,7 @@ img { max-width: 100%; height: auto; }
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  flex: 0 0 auto;
   text-decoration: none;
   color: inherit;
 }
@@ -101,12 +109,20 @@ img { max-width: 100%; height: auto; }
   font-size: 17px;
   line-height: 1.2;
   letter-spacing: -0.01em;
+  white-space: nowrap;
 }
 .brand-sub {
   font-size: 10px;
   line-height: 1.4;
   color: var(--muted);
   font-weight: 500;
+  white-space: nowrap;
+}
+
+/* On the narrowest phones the brand keeps its full width, so the payment pill
+   steps aside instead of squeezing the logo against the mark. */
+@media (max-width: 359px) {
+  .pay-tab { display: none !important; }
 }
 
 .header-nav {
@@ -242,6 +258,10 @@ img { max-width: 100%; height: auto; }
   color: #33453a;
   font-size: 16px;
 }
+
+/* A hero with no subtitle (the sugar page): the buttons take the place of the
+   lead line, with room to breathe under the title. */
+.hero-copy h1 + .hero-actions { margin-top: 26px; }
 
 .meta-row {
   display: flex;

@@ -346,7 +346,7 @@ ${structuredData(article, ui)}
       <div class="hero-copy">
         <p class="eyebrow">${esc(article.eyebrow)}</p>
         <h1>${esc(article.h1)}</h1>
-        <p class="lead">${esc(article.lead)}</p>
+        ${article.lead ? `<p class="lead">${esc(article.lead)}</p>` : ''}
         <div class="hero-actions">
           <a class="btn btn-primary" href="${localizeHref('/#/register', ui.lang)}">${ui.startFollow} ${iconArrow}</a>
           <a class="btn btn-wa" href="${whatsapp}" target="_blank" rel="noreferrer">${iconWhatsapp} ${ui.askWhats}</a>

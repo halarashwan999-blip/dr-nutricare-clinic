@@ -13,25 +13,30 @@ export default {
     'Short tips for high blood pressure: hidden salt, ready-made food, movement and weight, with a clear reminder to check with your doctor first.',
   h1: 'Short advice for high blood pressure',
   eyebrow: 'General nutrition advice',
-  lead: 'Short tips you can use today. Your own plan is built around your case in the follow-up, with your doctor.',
   readingTime: '3 min',
   published: '2026-12-08',
   updated: '2026-12-08',
   updatedLabel: 'December 2026',
   condition: { name: 'Hypertension', en: 'ارتفاع ضغط الدم' },
 
+
   intro:
-    'Salt is not only what you sprinkle on food; most of it comes hidden in ready-made food, cheese and pickles. What follows is short: the things that actually make a difference to your blood pressure.',
+    'Short tips for people with high blood pressure, and your own plan is built around your case in the follow-up with your doctor.',
 
   body: `<section id="before">
         <h2>Before you start</h2>
         <div class="callout warn">
           <b>Check with your doctor first</b>
-          <p>Any change to how you eat should be agreed with your doctor before you start. This page is general advice, not a plan for your case.</p>
+          <p>Before any change to your food, you must go back to your own doctor who is following your condition.</p>
+          <p>This page is general advice, not a plan for your case.</p>
         </div>
         <ul>
-          <li>Salt is the biggest lever on blood pressure, and most of it is hidden in ready-made food.</li>
-          <li>Weight and movement affect blood pressure as much as food does.</li>
+          <li>Read the label before you buy; the salt is written there, and it is usually higher than you expect.</li>
+          <li>Flavour food with lemon, cumin, garlic, parsley and vinegar instead of adding more salt.</li>
+          <li>Vegetables and fruit are rich in potassium, which helps blood pressure. If you have a kidney problem, ask your doctor before you eat a lot more of them.</li>
+          <li>If your weight is high, losing some of it moves blood pressure as much as salt does.</li>
+          <li>Regular movement counts: if 30 minutes of walking does not suit you, start with ten and build up slowly.</li>
+          <li>Cut down on extra tea and coffee, and smoking undoes a lot of the effort.</li>
         </ul>
       </section>
 

@@ -13,25 +13,30 @@ export default {
     'Short tips for heart conditions: fats, salt, movement and weight, with a clear reminder to check with your doctor first.',
   h1: 'Short advice for heart conditions',
   eyebrow: 'General nutrition advice',
-  lead: 'Short tips you can use today. Your own plan is built around your case in the follow-up, with your doctor.',
   readingTime: '3 min',
   published: '2026-12-08',
   updated: '2026-12-08',
   updatedLabel: 'December 2026',
   condition: { name: 'Heart disease', en: 'أمراض القلب' },
 
+
   intro:
-    'Fats and salt are the two things that matter most for heart health. What follows is short: the things that actually make a difference in your day.',
+    'Short tips for people with heart disease. Fats and salt are the two things that matter most for heart health.',
 
   body: `<section id="before">
         <h2>Before you start</h2>
         <div class="callout warn">
           <b>Check with your doctor first</b>
-          <p>Any change to how you eat should be agreed with your doctor before you start. This page is general advice, not a plan for your case.</p>
+          <p>Before any change to your food, you must go back to your own doctor who is following your condition.</p>
+          <p>This page is general advice, not a plan for your case.</p>
         </div>
         <ul>
-          <li>Saturated fat and salt matter more than calories on their own.</li>
-          <li>No food is banned outright; what matters is how much, and which fat.</li>
+          <li>Saturated fat is where the difference is: ghee, butter, processed meats and fried food. Olive oil and nuts are the better swap.</li>
+          <li>Fish twice a week; local fish such as tilapia or sardines does the job.</li>
+          <li>Fibre counts: oats, beans and lentils, and vegetables and fruit with their skins.</li>
+          <li>Read the label before you buy; it shows the fat and the salt before the food gets home.</li>
+          <li>A heavy meal right before bed is harder on the heart than a light one.</li>
+          <li>If your doctor has set a fluid limit, follow it before you add more water or soup.</li>
         </ul>
       </section>
 

@@ -15,7 +15,6 @@ export default {
     'Short, practical tips for diabetes: the order you eat in, how to build your plate, walking after meals, and the habits that matter most, with a clear reminder to check with your doctor first.',
   h1: 'Short advice for diabetes',
   eyebrow: 'General nutrition advice',
-  lead: 'Short tips you can use today. Your own plan is built around your case in the follow-up, with your doctor.',
   readingTime: '3 min',
   published: '2026-12-08',
   updated: '2026-12-08',
@@ -23,18 +22,26 @@ export default {
   condition: { name: 'Diabetes mellitus', en: 'داء السكري' },
 
 
+
   intro:
-    'The advice you hear about diabetes is often conflicting. What follows is short: the things that actually make a difference in your day, without numbers or meal tables.',
+    'Short tips for people with diabetes.',
 
   body: `<section id="before">
         <h2>Before you start</h2>
         <div class="callout warn">
           <b>Check with your doctor first</b>
-          <p>Any change to how you eat should be agreed with your doctor before you start. This page is general advice, not a plan for your case.</p>
+          <p>Before any change to your food, you must go back to your own doctor who is following your condition.</p>
+          <p>This page is general advice, not a plan for your case.</p>
         </div>
         <ul>
-          <li>No food is banned outright. What matters is how much, when, and what you eat it with.</li>
-          <li>A plan that fits you is built around your own case in the follow-up, not from a page online.</li>
+          <li>Keep your meal times steady, and do not start the day on coffee or tea alone.</li>
+          <li>Put a protein in every meal: eggs, cheese, beans, fish or chicken. Protein slows how fast starches come in and keeps you full longer.</li>
+          <li>Juice and soft drinks are the easiest sugar to drink: keep them for occasions, and use water or unsweetened tea instead.</li>
+          <li>Whole fruit beats fruit juice: the whole piece fills you up more and takes longer to eat.</li>
+          <li>Choose whole starches such as baladi bread, oats and bulgur over white bread and white rice.</li>
+          <li>Sweets are not banned, but have them after a full meal rather than on an empty stomach, and less often.</li>
+          <li>Leave a gap between your last food of the day and sleep.</li>
+          <li>Eat slowly, and chew well; you notice you are full sooner.</li>
         </ul>
       </section>
 

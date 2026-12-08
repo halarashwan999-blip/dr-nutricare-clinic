@@ -13,25 +13,31 @@ export default {
     'Short tips for thyroid conditions: iodine, ready-made food, protein and movement, with a clear reminder to check with your doctor first.',
   h1: 'Short advice for thyroid conditions',
   eyebrow: 'General nutrition advice',
-  lead: 'Short tips you can use today. Your own plan is built around your case in the follow-up, with your doctor.',
   readingTime: '3 min',
   published: '2026-12-08',
   updated: '2026-12-08',
   updatedLabel: 'December 2026',
   condition: { name: 'Thyroid disorders', en: 'أمراض الغدة الدرقية' },
 
+
   intro:
-    'The thyroid is affected by how much iodine you get, by your weight and by how much you move. What follows is short: the things that actually make a difference in your day.',
+    'Short tips for people with a thyroid condition. The thyroid is affected by how much iodine you get, by your weight and by how much you move.',
 
   body: `<section id="before">
         <h2>Before you start</h2>
         <div class="callout warn">
           <b>Check with your doctor first</b>
-          <p>Any change to how you eat should be agreed with your doctor before you start. This page is general advice, not a plan for your case.</p>
+          <p>Before any change to your food, you must go back to your own doctor who is following your condition.</p>
+          <p>This page is general advice, not a plan for your case.</p>
         </div>
         <ul>
-          <li>No food is banned outright. What matters is how much, and when.</li>
-          <li>A plan that fits you is built around your own case in the follow-up, not from a page online.</li>
+          <li>Iodine matters for the thyroid, but more is not better: keep the salt at home iodised, and do not start iodine supplements on your own.</li>
+          <li>Fish once or twice a week gives you iodine from food.</li>
+          <li>Cabbage, cauliflower and turnip: cook them rather than eating them raw, and in reasonable amounts.</li>
+          <li>Put a protein with every meal, especially if your weight is climbing.</li>
+          <li>Vegetables and fibre help you feel full and keep things moving, and they take the place of a lot of ready-made food.</li>
+          <li>Track your weight on the same scale regularly; a sudden change is worth raising with your doctor.</li>
+          <li>Daily movement helps your energy and mood; if you tire quickly, start with easy walking.</li>
         </ul>
       </section>
 

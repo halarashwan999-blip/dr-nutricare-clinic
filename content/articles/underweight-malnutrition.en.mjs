@@ -14,26 +14,32 @@ export default {
     'Short tips for underweight and malnutrition: small frequent meals, protein, healthy energy and fluids at the right time, with a clear reminder to check with your doctor.',
   h1: 'Short advice for underweight and malnutrition',
   eyebrow: 'General nutrition advice',
-  lead: 'Short tips you can use today. Your own plan is built around your case in the follow-up, with your doctor.',
   readingTime: '3 min',
   published: '2026-12-08',
   updated: '2026-12-08',
   updatedLabel: 'December 2026',
   condition: { name: 'Underweight and malnutrition', en: 'النحافة وسوء التغذية' },
 
+
   intro:
-    'Being underweight and malnutrition are not the same thing, and neither is always about eating too little. What follows is short: the things that matter if your goal is a healthy weight and enough nutrition.',
+    'Short tips for people who are underweight or malnourished. Being underweight and malnutrition are not the same thing, and neither is always about eating too little.',
 
   body: `<section id="before">
         <h2>Before you start</h2>
         <div class="callout warn">
           <b>Check with your doctor first</b>
-          <p>Any change to how you eat should be agreed with your doctor before you start. This page is general advice, not a plan for your case.</p>
+          <p>Before any change to your food, you must go back to your own doctor who is following your condition.</p>
+          <p>This page is general advice, not a plan for your case.</p>
         </div>
         <ul>
-          <li>The goal is healthy weight gain, not fat at the expense of your health.</li>
-          <li>Malnutrition can happen at a normal weight; quality and quantity matter together.</li>
-          <li>Being underweight or malnourished can have a health cause, and that is where the follow-up starts.</li>
+          <li>Make breakfast a fixed habit, and do not start the day on coffee or tea.</li>
+          <li>Eat something small every two to three hours; snacks move the needle more than one big meal.</li>
+          <li>An easy, energy-dense snack: tahini, peanut butter, nuts, dates, or yoghurt with olive oil.</li>
+          <li>Protein in every meal and snack; if you cannot eat much at once, get protein and energy together.</li>
+          <li>Drink fluids between meals, not with them, so they do not take the place of food.</li>
+          <li>A light snack before bed helps if your weight is flat and not moving up.</li>
+          <li>Simple resistance exercise at home twice a week builds muscle rather than fat.</li>
+          <li>Weigh yourself once a week on the same scale, and watch the direction rather than the daily number.</li>
         </ul>
       </section>
 
