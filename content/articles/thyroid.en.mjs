@@ -25,6 +25,7 @@ export default {
         <div class="callout warn">
           <b>Check with your doctor first</b>
           <p>Before any change to your food, you must go back to your own doctor who is following your condition.</p>
+          <p>The follow-up plan is not a substitute for the medication your doctor has prescribed.</p>
           <p>This page is general advice, not a plan for your case.</p>
         </div>
         <ul>
