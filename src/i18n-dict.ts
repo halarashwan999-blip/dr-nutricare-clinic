@@ -770,6 +770,7 @@ export const DICT: Record<string, string> = {
   "نوع المتابعة": "Follow-up type",
   "نسبة الخصر/الطول": "Waist-to-height ratio",
   "نسيت كلمة المرور؟": "Forgot your password?",
+  "نصائح لمرضى السكري": "Advice for type 2 diabetes",
   "نسخة قيد المراجعة": "Version under review",
   "نبدأ بخطة تدريجية آمنة": "We start with a safe, gradual plan",
   "نسبة الخصر إلى الطول مرتفعة": "The waist-to-height ratio is high",

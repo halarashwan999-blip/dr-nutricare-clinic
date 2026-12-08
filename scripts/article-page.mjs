@@ -123,6 +123,18 @@ function alternatePath(article) {
   return article.lang === 'en' ? `/${article.altSlug}/` : `/en/${article.altSlug}/`;
 }
 
+/** Keeps internal links in the page's language: English pages point at ?lang=en. */
+function localizeHref(href, lang) {
+  if (lang !== 'en') return href;
+  if (/^(https?:|mailto:|tel:|\/en\/)/.test(href)) return href;
+  const [beforeHash, ...hashParts] = href.split('#');
+  const hash = hashParts.length ? `#${hashParts.join('#')}` : '';
+  const [path, query] = beforeHash.split('?');
+  const params = new URLSearchParams(query || '');
+  params.set('lang', 'en');
+  return `${path || '/'}?${params.toString()}${hash}`;
+}
+
 function esc(value) {
   return String(value)
     .replace(/&/g, '&amp;')
@@ -170,7 +182,7 @@ function faqHtml(article, ui) {
 function relatedHtml(article, ui) {
   if (!article.related || !article.related.length) return '';
   const items = article.related
-    .map((item) => `<li><a href="${esc(item.href)}">${esc(item.label)}</a></li>`)
+    .map((item) => `<li><a href="${esc(localizeHref(item.href, ui.lang))}">${esc(item.label)}</a></li>`)
     .join('\n          ');
   return `<div class="aside-card">
         <p class="aside-title">${ui.relatedTitle}</p>
@@ -284,7 +296,7 @@ ${structuredData(article, ui)}
 
   <header class="site-header">
     <div class="wrap">
-      <a class="brand" href="/" aria-label="${ui.homeAria}">
+      <a class="brand" href="${localizeHref('/', ui.lang)}" aria-label="${ui.homeAria}">
         ${brandMark()}
         <span class="brand-text">
           <span class="brand-name" dir="ltr">NutriCare</span>
@@ -292,13 +304,13 @@ ${structuredData(article, ui)}
         </span>
       </a>
       <nav class="header-nav" aria-label="${ui.navAria}">
-        <a href="/">${ui.home}</a>
-        <a href="/#/certificates">${ui.navCerts}</a>
+        <a href="${localizeHref('/', ui.lang)}">${ui.home}</a>
+        <a href="${localizeHref('/#/certificates', ui.lang)}">${ui.navCerts}</a>
         <a href="${SITE.whatsappShort}" target="_blank" rel="noreferrer">${ui.navWhats}</a>
       </nav>
       <div class="header-actions">
         ${langPill}
-        <a class="btn btn-primary btn-sm" href="/#/register">${ui.ctaTop}</a>
+        <a class="btn btn-primary btn-sm" href="${localizeHref('/#/register', ui.lang)}">${ui.ctaTop}</a>
       </div>
     </div>
   </header>
@@ -310,7 +322,7 @@ ${structuredData(article, ui)}
         <h1>${esc(article.h1)}</h1>
         <p class="lead">${esc(article.lead)}</p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="/#/register">${ui.startFollow} ${iconArrow}</a>
+          <a class="btn btn-primary" href="${localizeHref('/#/register', ui.lang)}">${ui.startFollow} ${iconArrow}</a>
           <a class="btn btn-wa" href="${whatsapp}" target="_blank" rel="noreferrer">${iconWhatsapp} ${ui.askWhats}</a>
         </div>
       </div>
@@ -335,7 +347,7 @@ ${article.body}
           <p>${ui.ctaBandText}</p>
         </div>
         <div class="hero-actions">
-          <a class="btn btn-white" href="/#/register">${ui.ctaBandBtn}</a>
+          <a class="btn btn-white" href="${localizeHref('/#/register', ui.lang)}">${ui.ctaBandBtn}</a>
           <a class="btn btn-wa" href="${whatsapp}" target="_blank" rel="noreferrer">${iconWhatsapp} ${ui.waFloat}</a>
         </div>
       </div>
@@ -345,14 +357,14 @@ ${article.body}
       <div class="aside-card">
         <h2>${ui.asideTitle}</h2>
         <p>${ui.asideText}</p>
-        <a class="btn btn-primary" href="/#/register">${ui.asideBtn}</a>
+        <a class="btn btn-primary" href="${localizeHref('/#/register', ui.lang)}">${ui.asideBtn}</a>
         <a class="btn btn-ghost" href="${whatsapp}" target="_blank" rel="noreferrer">${iconWhatsapp} ${ui.asideBtn2}</a>
       </div>
       ${relatedHtml(article, ui)}
       <div class="aside-card">
         <p class="aside-title">${ui.priceTitle}</p>
         <p>${ui.priceText}</p>
-        <a class="btn btn-ghost" href="/">${ui.priceBtn}</a>
+        <a class="btn btn-ghost" href="${localizeHref('/', ui.lang)}">${ui.priceBtn}</a>
       </div>
     </aside>
   </main>
@@ -360,7 +372,7 @@ ${article.body}
   <footer class="site-footer">
     <div class="wrap footer-grid">
       <div>
-        <a class="brand" href="/" aria-label="${ui.homeAria}">
+        <a class="brand" href="${localizeHref('/', ui.lang)}" aria-label="${ui.homeAria}">
           ${brandMark()}
           <span class="brand-text">
             <span class="brand-name" dir="ltr">NutriCare</span>
@@ -372,10 +384,10 @@ ${article.body}
       <div>
         <h3>${ui.quickLinks}</h3>
         <ul>
-          <li><a href="/">${ui.home}</a></li>
-          <li><a href="/#/certificates">${ui.navCerts}</a></li>
-          <li><a href="/#/register">${ui.linkRegister}</a></li>
-          <li><a href="/#/login">${ui.linkLogin}</a></li>
+          <li><a href="${localizeHref('/', ui.lang)}">${ui.home}</a></li>
+          <li><a href="${localizeHref('/#/certificates', ui.lang)}">${ui.navCerts}</a></li>
+          <li><a href="${localizeHref('/#/register', ui.lang)}">${ui.linkRegister}</a></li>
+          <li><a href="${localizeHref('/#/login', ui.lang)}">${ui.linkLogin}</a></li>
         </ul>
       </div>
       <div>

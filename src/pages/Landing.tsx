@@ -8,7 +8,7 @@ import { AboutIntroSection } from '@/components/about-intro';
 import { Badge } from '@/components/ui-kit';
 import { Button } from '@/components/ui/button';
 import { CONTACT } from '@/site';
-import { LangSwitch } from '@/i18n';
+import { LangSwitch, getLang } from '@/i18n';
 import { InstallApp } from '@/components/install-app';
 import { fmtMoney } from '@/utils';
 import type { PaymentKind } from '@/types';
@@ -227,7 +227,7 @@ export function LandingPage() {
           <div>
             <p className="text-sm font-semibold">روابط سريعة</p>
             <ul className="mt-3 space-y-2 text-xs text-muted-foreground">
-              <li><a href="/diabetes-diet/" className="hover:text-foreground">نظام غذائي لمرضى السكري</a></li>
+              <li><a href={getLang() === 'en' ? '/en/diabetes-diet/' : '/diabetes-diet/'} className="hover:text-foreground">نصائح لمرضى السكري</a></li>
               <li><a href="#/certificates" className="hover:text-foreground">الشهادات والاعتمادات</a></li>
               <li><a href="#/register" className="hover:text-foreground">إنشاء حساب مريض</a></li>
               <li><a href="#/login" className="hover:text-foreground">تسجيل الدخول</a></li>
