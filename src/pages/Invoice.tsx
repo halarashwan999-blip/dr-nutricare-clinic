@@ -21,7 +21,7 @@ interface InvoiceResponse {
   };
   patient: { name: string; email: string | null; phone: string | null } | null;
   subscription: { starts_at: string; ends_at: string } | null;
-  issuer: { name: string; title: string; phone: string; email: string };
+  issuer: { name: string; title: string; phone: string; email: string; tax_id: string };
   pricing: { label: string; amount: number; note: string; days: number } | null;
 }
 
@@ -50,6 +50,7 @@ export function InvoicePage({ id }: { id: string }) {
               <p className="mt-1 text-xs text-muted-foreground">{data.issuer.title}</p>
               <p className="mt-1 text-xs text-muted-foreground" dir="ltr">{data.issuer.phone}</p>
               <p className="text-xs text-muted-foreground" dir="ltr">{data.issuer.email}</p>
+              <p className="mt-1 text-[11px] text-muted-foreground">رقم التسجيل الضريبي: <span dir="ltr">{data.issuer.tax_id}</span></p>
             </div>
             <div className="rounded-xl border border-border px-5 py-3 text-center">
               <p className="text-sm font-bold">فاتورة سداد</p>

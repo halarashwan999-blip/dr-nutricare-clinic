@@ -25,6 +25,7 @@ const INVOICE_ISSUER = {
   title: 'أخصائية تغذية علاجية',
   phone: '01022972812',
   email: 'halarashwan999@gmail.com',
+  tax_id: '785141774',
 };
 
 const fail = (code, status = 400) => { throw new AppError(code, status); };

@@ -8,6 +8,7 @@ export default {
   altSlug: 'payment',
   hideAuthorCard: true,
   hideCtaBand: true,
+  taxId: '785141774',
   title: 'Payment and subscription | NutriCare',
   description:
     'How to pay for NutriCare follow-up: Vodafone Cash inside Egypt, PayPal from outside Egypt, with the transfer steps and how your account is activated.',

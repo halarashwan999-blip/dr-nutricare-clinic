@@ -8,6 +8,7 @@ export default {
   altSlug: 'payment',
   hideAuthorCard: true,
   hideCtaBand: true,
+  taxId: '785141774',
   title: 'الدفع والاشتراك | NutriCare',
   description:
     'طرق دفع متابعة NutriCare: فودافون كاش من داخل مصر، وPayPal من خارج مصر، مع خطوات التحويل وتفعيل الحساب.',

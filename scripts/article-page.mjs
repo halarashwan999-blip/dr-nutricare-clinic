@@ -67,6 +67,7 @@ const UI = {
     footerNote: (author) =>
       `متابعة تغذية علاجية أونلاين للسمنة والنحافة وأمراض القلب والضغط والسكري، بإشراف ${author}.`,
     rights: 'جميع الحقوق محفوظة.',
+    taxLabel: 'رقم التسجيل الضريبي',
     waFloat: 'واتساب',
     breadcrumbHome: 'الرئيسية',
   },
@@ -110,6 +111,7 @@ const UI = {
     footerNote: (author) =>
       `Online clinical nutrition follow-up for obesity, underweight, heart, blood pressure and diabetes cases, reviewed by ${author}.`,
     rights: 'All rights reserved.',
+    taxLabel: 'Tax registration no.',
     waFloat: 'WhatsApp',
     breadcrumbHome: 'Home',
   },
@@ -411,7 +413,7 @@ ${article.body}
         <p>${ui.healthText}</p>
       </div>
     </div>
-    <div class="footer-bottom wrap">© 2026 <span dir="ltr">NutriCare</span> — ${ui.rights}</div>
+    <div class="footer-bottom wrap">© 2026 <span dir="ltr">NutriCare</span> — ${ui.rights}${article.taxId ? ` · ${ui.taxLabel}: <span dir="ltr">${article.taxId}</span>` : ''}</div>
   </footer>
 
   <a class="wa-float" href="${whatsapp}" target="_blank" rel="noreferrer" aria-label="${ui.waFloat}">${iconWhatsapp}<span>${ui.waFloat}</span></a>
