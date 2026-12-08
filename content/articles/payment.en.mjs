@@ -23,44 +23,55 @@ export default {
 
   body: `<section id="plans">
         <h2>Plans and prices</h2>
-        <ul>
-          <li>First consultation — EGP 150 inside Egypt, or $15 from outside Egypt.</li>
-          <li>Monthly follow-up — EGP 500 every 30 days inside Egypt, or $29 from outside Egypt.</li>
-          <li>3-month plan — EGP 1,250 for 90 days inside Egypt (EGP 250 off the monthly rate), or $75 from outside Egypt.</li>
-        </ul>
-        <p>Prices are in Egyptian pounds inside Egypt, and in US dollars from outside Egypt.</p>
+        <div class="pay-plans">
+          <div class="pay-card">
+            <p class="pay-plan-name">First consultation</p>
+            <p class="pay-plan-price">EGP 150 <span>inside Egypt</span></p>
+            <p class="pay-plan-price">$15 <span>from outside Egypt</span></p>
+          </div>
+          <div class="pay-card">
+            <p class="pay-plan-name">Monthly follow-up</p>
+            <p class="pay-plan-price">EGP 500 <span>every 30 days inside Egypt</span></p>
+            <p class="pay-plan-price">$29 <span>from outside Egypt</span></p>
+          </div>
+          <div class="pay-card">
+            <p class="pay-plan-name">3-month plan</p>
+            <p class="pay-plan-price">EGP 1,250 <span>90 days inside Egypt</span></p>
+            <p class="pay-plan-price">$75 <span>from outside Egypt</span></p>
+          </div>
+        </div>
       </section>
 
       <section id="egypt">
         <h2>Paying from inside Egypt</h2>
-        <p>Payment is by Vodafone Cash to this number:</p>
-        <div class="callout">
-          <b>01022972812</b>
+        <div class="pay-block">
+          <h3>Vodafone Cash</h3>
+          <p class="pay-number" dir="ltr">01022972812</p>
           <p>Registered to Hala Rashwan. Send the plan amount to that number, then record the transfer in your account.</p>
+          <ol>
+            <li>Create a patient account on the site.</li>
+            <li>Choose the plan that suits you.</li>
+            <li>Send the amount by Vodafone Cash.</li>
+            <li>Enter the transaction number and the wallet you sent from on the billing page.</li>
+            <li>I review the transfer and activate the account once it is confirmed.</li>
+          </ol>
         </div>
-        <ol>
-          <li>Create a patient account on the site.</li>
-          <li>Choose the plan that suits you.</li>
-          <li>Send the amount by Vodafone Cash.</li>
-          <li>Enter the transaction number and the wallet you sent from on the billing page.</li>
-          <li>I review the transfer and activate the account once it is confirmed.</li>
-        </ol>
       </section>
 
       <section id="abroad">
         <h2>Paying from outside Egypt</h2>
-        <p>If you are paying from outside Egypt, payment is by PayPal, in US dollars.</p>
-        <p>The account is on this email:</p>
-        <div class="callout">
-          <b dir="ltr" style="user-select:all">hassanienhala070@gmail.com</b>
-          <p>Tap the address to select the whole thing and copy it.</p>
+        <div class="pay-block">
+          <h3>PayPal</h3>
+          <p>Payment is in US dollars to this PayPal account:</p>
+          <p class="pay-email" dir="ltr">hassanienhala070@gmail.com</p>
+          <a class="btn btn-primary pay-paypal" href="https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&amp;business=hassanienhala070%40gmail.com&amp;currency_code=USD" target="_blank" rel="noreferrer">Pay with PayPal</a>
+          <ol>
+            <li>Open PayPal.</li>
+            <li>Choose Send.</li>
+            <li>Enter the email above and the amount in dollars: 15 for the first consultation, 29 for the monthly plan, 75 for the 3-month plan.</li>
+          </ol>
+          <p dir="ltr">Before you send anything, message me on WhatsApp and I will confirm the amount and how to transfer it.</p>
         </div>
-        <ol>
-          <li>Open PayPal.</li>
-          <li>Choose Send.</li>
-          <li>Enter that email and the amount in dollars: 15 for the first consultation, 29 for the monthly plan, 75 for the 3-month plan.</li>
-        </ol>
-        <p>Before you send anything, message me on WhatsApp and I will confirm the amount and how to transfer it.</p>
       </section>
 
       <section id="note">

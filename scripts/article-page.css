@@ -590,3 +590,79 @@ img { max-width: 100%; height: auto; }
 [dir="ltr"] .wa-float { left: auto; right: 18px; }
 
 [dir="ltr"] .hero-actions .btn-primary svg { transform: scaleX(-1); }
+
+
+/* ---------- payment cards ---------- */
+
+.pay-plans {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 18px 0 8px;
+}
+@media (min-width: 760px) {
+  .pay-plans { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.pay-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 13px 16px;
+  box-shadow: 0 1px 2px rgba(22, 37, 28, 0.04);
+}
+.pay-plan-name {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.pay-plan-price {
+  margin: 5px 0 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--fg);
+  line-height: 1.5;
+}
+.pay-plan-price span {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.pay-block {
+  margin: 18px 0;
+  padding: 18px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgba(22, 37, 28, 0.04), 0 14px 34px -24px rgba(22, 37, 28, 0.5);
+}
+.pay-block h3 {
+  margin: 0 0 8px;
+  font-size: 17px;
+  color: var(--fg);
+}
+.pay-block p { margin: 0 0 10px; }
+.pay-number,
+.pay-email {
+  display: block;
+  margin: 10px 0 12px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  user-select: all;
+  -webkit-user-select: all;
+}
+.pay-email { font-size: 14.5px; letter-spacing: 0; overflow-wrap: anywhere; }
+.pay-paypal {
+  display: inline-flex;
+  width: 100%;
+  justify-content: center;
+  margin: 2px 0 14px;
+}
+@media (min-width: 560px) {
+  .pay-paypal { width: auto; }
+}

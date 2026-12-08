@@ -23,44 +23,55 @@ export default {
 
   body: `<section id="plans">
         <h2>الباقات والأسعار</h2>
-        <ul>
-          <li>استشارة أولى — 150 ج.م داخل مصر، أو 15 دولار من خارج مصر.</li>
-          <li>متابعة شهرية — 500 ج.م كل 30 يوم داخل مصر، أو 29 دولار من خارج مصر.</li>
-          <li>خطة 3 شهور — 1,250 ج.م لمدة 90 يوم داخل مصر (خصم 250 ج.م عن الشهري)، أو 75 دولار من خارج مصر.</li>
-        </ul>
-        <p>الأسعار بالجنيه المصري داخل مصر، وبالدولار الأمريكي من خارجها.</p>
+        <div class="pay-plans">
+          <div class="pay-card">
+            <p class="pay-plan-name">استشارة أولى</p>
+            <p class="pay-plan-price">150 ج.م <span>داخل مصر</span></p>
+            <p class="pay-plan-price">15 دولار <span>من خارج مصر</span></p>
+          </div>
+          <div class="pay-card">
+            <p class="pay-plan-name">متابعة شهرية</p>
+            <p class="pay-plan-price">500 ج.م <span>كل 30 يوم داخل مصر</span></p>
+            <p class="pay-plan-price">29 دولار <span>من خارج مصر</span></p>
+          </div>
+          <div class="pay-card">
+            <p class="pay-plan-name">خطة 3 شهور</p>
+            <p class="pay-plan-price">1,250 ج.م <span>90 يوم داخل مصر</span></p>
+            <p class="pay-plan-price">75 دولار <span>من خارج مصر</span></p>
+          </div>
+        </div>
       </section>
 
       <section id="egypt">
         <h2>الدفع من داخل مصر</h2>
-        <p>الدفع عبر فودافون كاش على الرقم:</p>
-        <div class="callout">
-          <b>01022972812</b>
+        <div class="pay-block">
+          <h3>فودافون كاش</h3>
+          <p class="pay-number" dir="ltr">01022972812</p>
           <p>باسم هالة رشوان. حوّلي مبلغ الباقة على الرقم، وبعدها سجّلي التحويل في حسابك.</p>
+          <ol>
+            <li>سجّلي حساب مريض من الموقع.</li>
+            <li>اختاري الباقة اللي تناسبك.</li>
+            <li>حوّلي المبلغ على رقم فودافون كاش.</li>
+            <li>ادخلي رقم العملية ورقم المحفظة اللي حوّلتي منها في صفحة الفواتير.</li>
+            <li>أراجع التحويل، وأفعّل الحساب بعد التأكد.</li>
+          </ol>
         </div>
-        <ol>
-          <li>سجّلي حساب مريض من الموقع.</li>
-          <li>اختاري الباقة اللي تناسبك.</li>
-          <li>حوّلي المبلغ على رقم فودافون كاش.</li>
-          <li>ادخلي رقم العملية ورقم المحفظة اللي حوّلتي منها في صفحة الفواتير.</li>
-          <li>أراجع التحويل، وأفعّل الحساب بعد التأكد.</li>
-        </ol>
       </section>
 
       <section id="abroad">
         <h2>الدفع من خارج مصر</h2>
-        <p>لو بتدفعي من برّه مصر، الدفع عبر PayPal بالدولار.</p>
-        <p>الحساب على الإيميل ده:</p>
-        <div class="callout">
-          <b dir="ltr" style="user-select:all">hassanienhala070@gmail.com</b>
-          <p>دوسي على الإيميل عشان يختار كله وتنسخيه.</p>
+        <div class="pay-block">
+          <h3>PayPal</h3>
+          <p>الدفع بالدولار على حساب PayPal ده:</p>
+          <p class="pay-email" dir="ltr">hassanienhala070@gmail.com</p>
+          <a class="btn btn-primary pay-paypal" href="https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&amp;business=hassanienhala070%40gmail.com&amp;currency_code=USD" target="_blank" rel="noreferrer">ادفع بـ PayPal</a>
+          <ol>
+            <li>افتحي PayPal.</li>
+            <li>اختاري Send.</li>
+            <li>اكتبي الإيميل اللي فوق، والمبلغ بالدولار: 15 للاستشارة الأولى، 29 للشهري، 75 لخطة 3 شهور.</li>
+          </ol>
+          <p dir="ltr">Before you send anything, message me on WhatsApp and I will confirm the amount and how to transfer it.</p>
         </div>
-        <ol>
-          <li>افتحي PayPal.</li>
-          <li>اختاري Send.</li>
-          <li>اكتبي الإيميل ده، والمبلغ بالدولار: 15 للاستشارة الأولى، 29 للشهري، 75 لخطة 3 شهور.</li>
-        </ol>
-        <p dir="ltr">Before you send anything, message me on WhatsApp and I will confirm the amount and how to transfer it.</p>
       </section>
 
       <section id="note">
