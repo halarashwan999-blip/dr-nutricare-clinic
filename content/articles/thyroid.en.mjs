@@ -20,9 +20,6 @@ export default {
   condition: { name: 'Thyroid disorders', en: 'أمراض الغدة الدرقية' },
 
 
-  intro:
-    'Short tips for people with a thyroid condition. The thyroid is affected by how much iodine you get, by your weight and by how much you move.',
-
   body: `<section id="before">
         <h2>Before you start</h2>
         <div class="callout warn">
@@ -32,7 +29,7 @@ export default {
         </div>
         <ul>
           <li>Iodine matters for the thyroid, but more is not better: keep the salt at home iodised, and do not start iodine supplements on your own.</li>
-          <li>Fish once or twice a week gives you iodine from food.</li>
+          <li>Fish helps people with a thyroid condition, and oily fish in particular, such as mackerel and sardines: it gives your body the iodine it needs, and that matters most in hypothyroidism, where the thyroid gland secretes less hormone.</li>
           <li>Cabbage, cauliflower and turnip: cook them rather than eating them raw, and in reasonable amounts.</li>
           <li>Put a protein with every meal, especially if your weight is climbing.</li>
           <li>Vegetables and fibre help you feel full and keep things moving, and they take the place of a lot of ready-made food.</li>
