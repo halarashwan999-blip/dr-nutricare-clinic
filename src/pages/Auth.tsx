@@ -142,7 +142,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
       <main className="mx-auto grid max-w-6xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[.95fr_1.05fr] lg:items-start lg:gap-12 lg:py-14">
         <aside className="order-2 hidden lg:order-1 lg:block">
           <div className="sticky top-8 overflow-hidden rounded-[2rem] border border-border bg-card shadow-xl">
-            <img src="/images/online-followup.png" alt="جلسة متابعة تغذية علاجية أونلاين" className="aspect-[4/3] w-full object-cover" width={1536} height={1024} />
+            <img src="/images/online-followup.webp" alt="جلسة متابعة تغذية علاجية أونلاين" className="aspect-[4/3] w-full object-cover" width={1536} height={1024} loading="lazy" decoding="async" />
             <div className="p-6">
               <Badge tone="green"><Video className="size-3.5" /> المتابعة إلكترونية فقط</Badge>
               <h2 className="mt-3 text-xl font-bold">متابعة تغذية علاجية من بيتك</h2>

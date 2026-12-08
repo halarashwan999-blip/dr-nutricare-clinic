@@ -109,7 +109,7 @@ export function LandingPage() {
 
             <div className="relative mx-auto w-full max-w-lg">
               <div className="overflow-hidden rounded-[2rem] border border-white/60 bg-white shadow-2xl shadow-emerald-950/15">
-                <img src="/images/hero-meal.png" alt="وجبة متوازنة من الخضروات والبروتين والحبوب" className="aspect-[4/3] w-full object-cover" width={1536} height={1024} />
+                <img src="/images/hero-meal.webp" alt="وجبة متوازنة من الخضروات والبروتين والحبوب" className="aspect-[4/3] w-full object-cover" width={1536} height={1024} fetchPriority="high" decoding="async" />
                 <div className="flex items-center justify-between gap-4 px-5 py-4">
                   <div>
                     <p className="text-xs text-muted-foreground">خطة غذائية فردية</p>
