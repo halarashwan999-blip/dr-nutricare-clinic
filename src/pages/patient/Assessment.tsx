@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  Activity, ArrowLeft, CheckCircle2, ClipboardList, Info, MessageCircle, Ruler, Save,
+  Activity, ArrowLeft, CheckCircle2, ClipboardList, HeartHandshake, Info, MessageCircle, Ruler, Save,
   Scale, Sparkles, Target,
 } from 'lucide-react';
 import { useSession } from '@/session';
 import { useApi } from '@/hooks';
-import { api, errorMessage } from '@/api';
+import { api, errorMessage, ApiError } from '@/api';
 import { useCatalog } from '@/catalog';
 import { assessHealth } from '@/assessment';
 import { MeasurementGuide } from '@/components/measure-guide';
+import { DECLINE_COPY } from '@/decline';
 import { InbodyUpload } from '@/components/inbody-upload';
 import { Alert, Badge, SectionCard, Spinner } from '@/components/ui-kit';
 import { Button } from '@/components/ui/button';
@@ -30,6 +31,9 @@ export function PatientAssessment() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  // Height and weight are entered here, after activation, so the BMI 40 limit is
+  // checked at this step instead of at registration.
+  const [declinedBmi, setDeclinedBmi] = useState<number | null>(null);
 
   useEffect(() => {
     if (initialized.current || !user) return;
@@ -91,10 +95,31 @@ export function PatientAssessment() {
       }
       setSaved(true);
     } catch (reason) {
-      setError(errorMessage(reason));
+      if (reason instanceof ApiError && reason.code === 'bmi_too_high') {
+        setDeclinedBmi(Math.round((Number(weight) / ((Number(height) / 100) ** 2)) * 10) / 10);
+      } else {
+        setError(errorMessage(reason));
+      }
     } finally {
       setBusy(false);
     }
+  }
+
+  if (declinedBmi != null) {
+    return (
+      <div className="mx-auto max-w-xl space-y-4 py-6 text-center" data-testid="bmi-decline">
+        <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-amber-100 text-amber-700"><HeartHandshake className="size-7" /></span>
+        <h1 className="text-2xl font-bold tracking-tight">{DECLINE_COPY.title}</h1>
+        <p className="text-sm leading-8 text-muted-foreground">{DECLINE_COPY.body}</p>
+        <p className="text-sm leading-8">مؤشر كتلة الجسم المحسوب: <span className="font-bold">{declinedBmi}</span></p>
+        <p className="text-sm leading-8">{DECLINE_COPY.referral}</p>
+        <p className="text-xs leading-7 text-muted-foreground">{DECLINE_COPY.activatedNote}</p>
+        <div className="flex flex-wrap justify-center gap-3">
+          <Button type="button" variant="outline" className="rounded-full" onClick={() => setDeclinedBmi(null)}>{DECLINE_COPY.edit}</Button>
+          <a href="#/app/overview" className="inline-flex h-9 items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground">العودة إلى لوحتي</a>
+        </div>
+      </div>
+    );
   }
 
   return (

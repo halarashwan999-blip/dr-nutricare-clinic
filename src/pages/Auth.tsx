@@ -1,47 +1,28 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowLeft, Check, HeartHandshake, Eye, EyeOff, LockKeyhole, UserRoundPlus, Video } from 'lucide-react';
+import { ArrowLeft, Check, Eye, EyeOff, LockKeyhole, UserRoundPlus, Video } from 'lucide-react';
 import { useSession } from '@/session';
-import { useCatalog } from '@/catalog';
-import { errorMessage, ApiError } from '@/api';
+import { errorMessage } from '@/api';
 import { go } from '@/router';
 import { Logo } from '@/components/brand';
 import { Alert, Badge, Field } from '@/components/ui-kit';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui-kit';
-import { CONDITION_LABELS } from '@/utils';
 import { LangSwitch } from '@/i18n';
-import type { ConditionId } from '@/types';
 
-export const DECLINE_COPY = {
-  title: 'نعتذر، لا نستطيع المتابعة معك عن بُعد',
-  body: 'بناءً على الطول والوزن اللذين أدخلتهما، يزيد مؤشر كتلة الجسم (BMI) لديك على 40. هذه الحالة تحتاج إلى فحص وإشراف طبي مباشر، ولا تناسبها المتابعة الإلكترونية.',
-  referral: 'ننصحك بالتوجه إلى طبيب متخصص في السمنة المفرطة لتقييم حالتك ووضع خطة مناسبة لك.',
-  note: 'لم يتم إنشاء حساب ولم نحتفظ ببياناتك. إن كنت أخطأت في إدخال الطول أو الوزن يمكنك تعديلها.',
-  edit: 'تعديل الطول والوزن',
-  home: 'العودة للصفحة الرئيسية',
-};
+const MOBILE_RE = /^01[0125][0-9]{8}$/;
 
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const { status, user, login, register, logout } = useSession();
-  const { catalog } = useCatalog();
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
-  const [condition, setCondition] = useState<ConditionId | ''>('');
-  const [gender, setGender] = useState('');
-  const [birthYear, setBirthYear] = useState('');
-  const [height, setHeight] = useState('');
-  const [weight, setWeight] = useState('');
-  const [declinedBmi, setDeclinedBmi] = useState<number | null>(null);
-  const [declined, setDeclined] = useState(false);
 
   const isRegister = mode === 'register';
-  const conditions = catalog?.conditions ?? (Object.entries(CONDITION_LABELS).map(([id, label]) => ({ id: id as ConditionId, label })));
 
   useEffect(() => {
     if (status === 'ready' && user) {
@@ -56,7 +37,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     setBusy(true);
     try {
       if (!isRegister) {
-        const payload = await login(email.trim(), password);
+        const payload = await login(identifier.trim(), password);
         if (payload.user.role !== 'patient') {
           await logout();
           setError('هذا حساب أخصائية تغذية. الدخول للأخصائي من بوابته المخصصة.');
@@ -66,64 +47,28 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         go(payload.user.activated_at ? '/app/overview' : '/app/activation');
         return;
       }
-      const body: Record<string, unknown> = { role: 'patient', name, email: email.trim(), password, condition };
-      if (phone.trim()) body.phone = phone.trim();
-      if (gender) body.gender = gender;
-      if (birthYear) body.birth_year = Number(birthYear);
-      const h = Number(height);
-      const w = Number(weight);
-      if (!height || !weight || !Number.isInteger(h) || !Number.isInteger(w) || h < 110 || h > 230 || w < 30 || w > 300) {
-        setError('أدخل الطول (من 110 إلى 230 سم) والوزن (من 30 إلى 300 كجم) بالأرقام لإكمال التسجيل.');
+
+      const mobile = phone.replace(/[\s-]/g, '');
+      if (!MOBILE_RE.test(mobile)) {
+        setError('أدخل رقم موبايل صحيح: 11 رقمًا يبدأ بـ 010 أو 011 أو 012 أو 015.');
         setBusy(false);
         return;
       }
-      body.height_cm = h;
-      body.weight_kg = w;
-      if (w * 10000 > 40 * h * h) {
-        setDeclinedBmi(Math.round((w / ((h / 100) ** 2)) * 10) / 10);
-        setDeclined(true);
+      if (password.length < 8) {
+        setError('كلمة المرور 8 أحرف على الأقل.');
         setBusy(false);
         return;
       }
-      const payload = await register(body);
+
+      const payload = await register({ role: 'patient', name, phone: mobile, password });
       go(payload.user.activated_at ? '/app/overview' : '/app/activation');
     } catch (reason) {
-      if (reason instanceof ApiError && reason.code === 'bmi_too_high') {
-        setDeclinedBmi(null);
-        setDeclined(true);
-        setBusy(false);
-        return;
-      }
-      setError(reason instanceof ApiError && reason.code === 'invalid_condition' ? 'اختر الحالة الصحية للمتابعة.' : errorMessage(reason));
+      setError(errorMessage(reason));
       setBusy(false);
     }
   }
 
   const switchHref = isRegister ? '#/login' : '#/register';
-
-  if (isRegister && declined) {
-    return (
-      <div className="min-h-dvh bg-background">
-        <header className="border-b border-border/70 bg-background/85 backdrop-blur">
-          <div className="site-bar mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-            <Logo />
-            <LangSwitch />
-          </div>
-        </header>
-        <main className="mx-auto flex max-w-xl flex-col items-center gap-5 px-5 py-14 text-center" data-testid="bmi-decline">
-          <span className="flex size-14 items-center justify-center rounded-full bg-amber-100 text-amber-700"><HeartHandshake className="size-7" /></span>
-          <h1 className="text-2xl font-bold tracking-tight">{DECLINE_COPY.title}</h1>
-          <p className="text-sm leading-8 text-muted-foreground">{DECLINE_COPY.body}</p>
-          <p className="text-sm leading-8 text-foreground">{DECLINE_COPY.referral}</p>
-          <p className="text-xs leading-7 text-muted-foreground">{DECLINE_COPY.note}</p>
-          <div className="flex flex-wrap justify-center gap-3">
-            <Button type="button" variant="outline" className="rounded-full" onClick={() => { setDeclined(false); setDeclinedBmi(null); }}>{DECLINE_COPY.edit}</Button>
-            <a href="#/" className="inline-flex h-9 items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground">{DECLINE_COPY.home}</a>
-          </div>
-        </main>
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-dvh bg-background">
@@ -147,10 +92,10 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
               <Badge tone="green"><Video className="size-3.5" /> المتابعة إلكترونية فقط</Badge>
               <h2 className="mt-3 text-xl font-bold">متابعة تغذية علاجية من بيتك</h2>
               <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                أنشئ حسابك، احجز استشارتك، وتابع طعامك وقياساتك وخطتك الغذائية مع أخصائية التغذية — من خلال الموقع بالكامل.
+                أنشئ حسابك بالاسم ورقم الموبايل، حوّل قيمة الباقة على فودافون كاش، وبعد تأكيد التحويل تُفتح لك المتابعة الكاملة داخل حسابك.
               </p>
               <ul className="mt-4 space-y-2.5 text-xs text-muted-foreground">
-                {['سجل طعام وسعرات يومي', 'متابعة السكر والضغط والوزن', 'خطة غذائية لكل حالة', 'مواعيد ورابط متابعة داخل حسابك'].map((line) => (
+                {['تسجيل في دقيقة بالاسم ورقم الموبايل', 'دفع فودافون كاش وتأكيد يدوي من الأخصائية', 'بياناتك الصحية تكتمل بعد التفعيل', 'سجل طعام وقياسات وخطة غذائية داخل حسابك'].map((line) => (
                   <li key={line} className="flex items-center gap-2"><span className="flex size-5 items-center justify-center rounded-full bg-secondary text-primary"><Check className="size-3" /></span>{line}</li>
                 ))}
               </ul>
@@ -162,9 +107,11 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           <div className="card-soft mx-auto w-full max-w-xl p-5 sm:p-7">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h1 className="text-2xl font-bold tracking-tight">{isRegister ? 'أنشئ حسابك أولًا' : 'تسجيل الدخول'}</h1>
+                <h1 className="text-2xl font-bold tracking-tight">{isRegister ? 'إنشاء حساب المريض' : 'تسجيل الدخول'}</h1>
                 <p className="mt-1 text-xs leading-6 text-muted-foreground sm:text-sm">
-                  {isRegister ? 'إنشاء حساب المريض خطوة مطلوبة قبل الحجز والدفع والمتابعة أونلاين.' : 'ادخل ببريدك الإلكتروني وكلمة المرور إلى سجل طعامك وقياساتك وخطتك الغذائية.'}
+                  {isRegister
+                    ? 'الاسم ورقم الموبايل وكلمة المرور فقط — وبعدها خطوات الدفع مباشرة.'
+                    : 'ادخل برقم الموبايل أو البريد الإلكتروني وكلمة المرور إلى حسابك ومتابعتك.'}
                 </p>
               </div>
               <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-secondary text-primary">
@@ -179,17 +126,17 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                 </Field>
               )}
 
-              <Field label="البريد الإلكتروني" htmlFor="email">
-                <input id="email" type="email" dir="ltr" className="input-base text-right" value={email} onChange={(event) => setEmail(event.target.value)} required autoComplete="email" placeholder="name@example.com" />
-              </Field>
-
-              {isRegister && (
-                <Field label="رقم الهاتف (اختياري)" htmlFor="phone" hint="يستخدمه الأخصائي للتواصل عند الحاجة خلال المتابعة.">
-                  <input id="phone" type="tel" dir="ltr" className="input-base text-right" value={phone} onChange={(event) => setPhone(event.target.value)} autoComplete="tel" placeholder="01012345678" />
+              {isRegister ? (
+                <Field label="رقم الموبايل" htmlFor="phone" hint="رقم مصري 11 رقمًا. نستخدمه للتواصل وتأكيد التحويل، وتدخل به إلى حسابك لاحقًا.">
+                  <input id="phone" type="tel" inputMode="numeric" dir="ltr" className="input-base text-right" value={phone} onChange={(event) => setPhone(event.target.value)} required autoComplete="tel" placeholder="01012345678" maxLength={14} />
+                </Field>
+              ) : (
+                <Field label="رقم الموبايل أو البريد الإلكتروني" htmlFor="identifier">
+                  <input id="identifier" type="text" dir="ltr" className="input-base text-right" value={identifier} onChange={(event) => setIdentifier(event.target.value)} required autoComplete="username" placeholder="01012345678" />
                 </Field>
               )}
 
-              <Field label="كلمة المرور" htmlFor="password" hint={isRegister ? '8 أحرف على الأقل.' : undefined}>
+              <Field label="كلمة المرور" htmlFor="password" hint={isRegister ? '8 أحرف على الأقل. احتفظ بها للدخول بعد التفعيل.' : undefined}>
                 <div className="relative">
                   <input
                     id="password"
@@ -214,37 +161,13 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                 </div>
               </Field>
 
-              {isRegister && (
-                <>
-                  <Field label="الحالة الصحية" htmlFor="condition">
-                    <select id="condition" className="input-base select-base" value={condition} onChange={(event) => setCondition(event.target.value as ConditionId)} required>
-                      <option value="" disabled>اختر الحالة التي تتابع من أجلها</option>
-                      {conditions.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-                    </select>
-                  </Field>
-
-                  <div className="grid gap-4 sm:grid-cols-3">
-                    <Field label="النوع (اختياري)" htmlFor="gender">
-                      <select id="gender" className="input-base select-base" value={gender} onChange={(event) => setGender(event.target.value)}>
-                        <option value="">غير محدد</option>
-                        <option value="female">أنثى</option>
-                        <option value="male">ذكر</option>
-                      </select>
-                    </Field>
-                    <Field label="سنة الميلاد" htmlFor="birth_year">
-                      <input id="birth_year" type="number" inputMode="numeric" min={1920} max={new Date().getFullYear() - 10} className="input-base" value={birthYear} onChange={(event) => setBirthYear(event.target.value)} placeholder="1992" />
-                    </Field>
-                    <Field label="الطول (سم)" htmlFor="height_cm">
-                      <input id="height_cm" type="number" inputMode="numeric" min={110} max={230} className="input-base" value={height} onChange={(event) => setHeight(event.target.value)} required placeholder="170" />
-                    </Field>
-                  </div>
-                  <Field label="الوزن (كجم)" htmlFor="weight_kg" hint="يُستخدم مع الطول لحساب مؤشر كتلة الجسم (BMI) والتأكد من مناسبة المتابعة عن بُعد.">
-                    <input id="weight_kg" type="number" inputMode="numeric" min={30} max={300} className="input-base" value={weight} onChange={(event) => setWeight(event.target.value)} required placeholder="75" />
-                  </Field>
-                </>
-              )}
-
               {error && <Alert tone="red">{error}</Alert>}
+
+              {isRegister && (
+                <Alert tone="blue">
+                  بعد التسجيل تظهر لك تعليمات الدفع على فودافون كاش. لا تُفتح بيانات المتابعة إلا بعد تأكيد الأخصائية للتحويل، وبعدها تكمل الطول والوزن والحالة الصحية من صفحة «تقييمي».
+                </Alert>
+              )}
 
               {!isRegister && (
                 <div className="-mt-1 text-start">
@@ -254,7 +177,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
 
               <Button type="submit" className="h-11 w-full rounded-full text-sm" disabled={busy}>
                 {busy ? <Spinner className="text-primary-foreground" /> : null}
-                {isRegister ? 'إنشاء الحساب' : 'دخول'}
+                {isRegister ? 'إنشاء الحساب ومتابعة الدفع' : 'دخول'}
                 {!busy && <ArrowLeft className="size-4" />}
               </Button>
 

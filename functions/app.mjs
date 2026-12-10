@@ -28,8 +28,23 @@ const INVOICE_ISSUER = {
   tax_id: '785141774',
 };
 
+// A patient account is identified by the mobile number given at registration. The email
+// column keeps a placeholder address that is never shown or used, because a patient no
+// longer gives an email before paying.
+const PATIENT_EMAIL_SUFFIX = '@patient.ghizai';
+
 const fail = (code, status = 400) => { throw new AppError(code, status); };
 const isUuid = (value) => typeof value === 'string' && UUID_RE.test(value);
+
+// Remote follow-up is declined above BMI 40 (exactly 40.0 passes). Integer comparison
+// avoids float rounding: weight / (height/100)^2 > 40  <=>  weight * 10000 > 40 * height^2.
+function bmiOverLimit(weightKg, heightCm) {
+  return weightKg * 10000 > 40 * heightCm * heightCm;
+}
+
+function bmiValue(weightKg, heightCm) {
+  return Math.round((weightKg / ((heightCm / 100) ** 2)) * 10) / 10;
+}
 
 function appEnv(name) {
   try {
@@ -119,6 +134,7 @@ function clientUser(row) {
   delete user.password_hash;
   delete user.password_iterations;
   if (user.role === 'dietitian' && typeof user.email === 'string' && user.email.endsWith('@dietitian.ghizai')) delete user.email;
+  if (user.role === 'patient' && typeof user.email === 'string' && user.email.endsWith(PATIENT_EMAIL_SUFFIX)) delete user.email;
   return user;
 }
 
@@ -288,59 +304,39 @@ export function application({ db }) {
     return { active: activeSubscription(all), latest: all[0] ?? null };
   }
 
-  async function register(request) {
-    const body = await readJson(request);
-    const role = body?.role === 'dietitian' ? 'dietitian' : 'patient';
-
-    if (role === 'dietitian') {
-      const expected = appEnv('APP_DIETITIAN_CODE');
-      if (!expected) fail('dietitian_registration_disabled', 403);
-      if (typeof body.access_code !== 'string' || body.access_code !== expected) fail('dietitian_code_invalid', 403);
-    }
-
-    const username = role === 'dietitian' ? readUsername(body?.username) : null;
-    const email = role === 'dietitian' ? `${username}@dietitian.ghizai` : readEmail(body?.email);
+  // A patient account starts with the three things needed before payment: a name, a
+  // mobile number and a password. Condition, weight, height and BMI are collected only
+  // after the transfer is confirmed and the account is activated, so no health data is
+  // stored for people who never start follow-up.
+  async function registerPatient(request, body) {
     const name = readName(body?.name);
+    const phone = readWalletPhone(body?.phone);
     const password = readPassword(body?.password);
-    const phone = readPhone(body?.phone);
-    const condition = role === 'patient' ? readCondition(body?.condition) : null;
-    const gender = readGender(body?.gender);
-    const birthYear = readInt(body?.birth_year, 1920, new Date().getUTCFullYear() - 10);
-    const heightCm = readInt(body?.height_cm, 110, 230, { nullable: role !== 'patient' });
-    const weightKg = readInt(body?.weight_kg, 30, 300, { nullable: role !== 'patient' });
+    const email = `${phone}${PATIENT_EMAIL_SUFFIX}`;
 
-    // BMI gate: strictly above 40 is declined before anything is stored (exactly 40.0 passes).
-    // Integer comparison avoids float rounding: weight / (height/100)^2 > 40  <=>  weight * 10000 > 40 * height^2.
-    if (role === 'patient' && weightKg * 10000 > 40 * heightCm * heightCm) {
-      const bmi = Math.round((weightKg / ((heightCm / 100) ** 2)) * 10) / 10;
-      return json({ error: 'bmi_too_high', bmi }, 422);
-    }
-
-    const limit = await consume(db, 'register', username ?? email);
+    const limit = await consume(db, 'register', phone);
     if (!limit.allowed) return json({ error: 'rate_limited' }, 429, { 'retry-after': '3600' });
 
-    const existing = username
-      ? rows(await db.from('users').select('id').eq('username', username).limit(1))
-      : rows(await db.from('users').select('id').eq('email', email).limit(1));
-    if (existing.length > 0) return errorJson(username ? 'username_taken' : 'email_taken', 409);
+    const existing = rows(await db.from('users').select('id').eq('email', email).limit(1));
+    if (existing.length > 0) return errorJson('phone_taken', 409);
 
     const derived = await hashPassword(password);
     const id = crypto.randomUUID();
     const inserted = rows(await db.from('users').insertIfAbsent({
       id,
-      role,
+      role: 'patient',
       email,
-      username,
+      username: null,
       name,
       phone,
-      condition,
-      gender,
-      birth_year: birthYear,
-      height_cm: heightCm,
+      condition: null,
+      gender: null,
+      birth_year: null,
+      height_cm: null,
       target_weight: null,
-      target_calories: condition ? defaultTargetCalories(condition) : null,
-      conditions: condition ? [condition] : [],
-      activated_at: role === 'dietitian' ? new Date().toISOString() : null,
+      target_calories: null,
+      conditions: [],
+      activated_at: null,
       password_salt: derived.salt,
       password_hash: derived.hash,
       password_iterations: derived.iterations,
@@ -348,41 +344,85 @@ export function application({ db }) {
     }, { onConflict: 'email' }).select(USER_COLUMNS));
 
     if (inserted.length !== 1) {
-      const winner = username
-        ? rows(await db.from('users').select('id').eq('username', username).limit(1))
-        : rows(await db.from('users').select('id').eq('email', email).limit(1));
-      if (winner.length === 1) return errorJson(username ? 'username_taken' : 'email_taken', 409);
+      const winner = rows(await db.from('users').select('id').eq('email', email).limit(1));
+      if (winner.length === 1) return errorJson('phone_taken', 409);
       return errorJson('registration_unconfirmed', 503);
     }
 
-    if (role === 'patient' && weightKg != null) {
-      // Registration weight is kept as the first reading in the patient's vitals history.
-      rows(await db.from('vitals').insert({
-        id: crypto.randomUUID(),
-        user_id: id,
-        measured_at: new Date().toISOString(),
-        weight_kg: weightKg,
-        systolic: null,
-        diastolic: null,
-        glucose: null,
-        glucose_context: null,
-        note: 'وزن التسجيل',
-        created_at: new Date().toISOString(),
-      }).select('id'));
-    }
-
     const session = await createSession(db, id);
-    const secure = isSecureRequest(request);
     return json({
       user: clientUser(inserted[0]),
       subscription: null,
-    }, 201, { 'set-cookie': sessionCookie(session.token, SESSION_TTL_SECONDS, secure) });
+    }, 201, { 'set-cookie': sessionCookie(session.token, SESSION_TTL_SECONDS, isSecureRequest(request)) });
+  }
+
+  async function register(request) {
+    const body = await readJson(request);
+    if (body?.role !== 'dietitian') return registerPatient(request, body);
+
+    const expected = appEnv('APP_DIETITIAN_CODE');
+    if (!expected) fail('dietitian_registration_disabled', 403);
+    if (typeof body.access_code !== 'string' || body.access_code !== expected) fail('dietitian_code_invalid', 403);
+
+    const username = readUsername(body?.username);
+    const email = `${username}@dietitian.ghizai`;
+    const name = readName(body?.name);
+    const password = readPassword(body?.password);
+    const phone = readPhone(body?.phone);
+
+    const limit = await consume(db, 'register', username);
+    if (!limit.allowed) return json({ error: 'rate_limited' }, 429, { 'retry-after': '3600' });
+
+    const existing = rows(await db.from('users').select('id').eq('username', username).limit(1));
+    if (existing.length > 0) return errorJson('username_taken', 409);
+
+    const derived = await hashPassword(password);
+    const id = crypto.randomUUID();
+    const inserted = rows(await db.from('users').insertIfAbsent({
+      id,
+      role: 'dietitian',
+      email,
+      username,
+      name,
+      phone,
+      condition: null,
+      gender: null,
+      birth_year: null,
+      height_cm: null,
+      target_weight: null,
+      target_calories: null,
+      conditions: [],
+      activated_at: new Date().toISOString(),
+      password_salt: derived.salt,
+      password_hash: derived.hash,
+      password_iterations: derived.iterations,
+      created_at: new Date().toISOString(),
+    }, { onConflict: 'email' }).select(USER_COLUMNS));
+
+    if (inserted.length !== 1) {
+      const winner = rows(await db.from('users').select('id').eq('username', username).limit(1));
+      if (winner.length === 1) return errorJson('username_taken', 409);
+      return errorJson('registration_unconfirmed', 503);
+    }
+
+    const session = await createSession(db, id);
+    return json({
+      user: clientUser(inserted[0]),
+      subscription: null,
+    }, 201, { 'set-cookie': sessionCookie(session.token, SESSION_TTL_SECONDS, isSecureRequest(request)) });
   }
 
   async function login(request) {
     const body = await readJson(request);
-    const identifier = readIdentifier(body?.identifier ?? body?.email);
     const password = typeof body?.password === 'string' ? body.password : '';
+    // A patient signs in with the mobile number given at registration; dietitians use a
+    // username, and patient accounts created before this change still use their email.
+    const raw = typeof (body?.identifier ?? body?.email) === 'string'
+      ? String(body.identifier ?? body.email).trim()
+      : '';
+    const mobile = raw.replace(/[\s-]/g, '');
+    const byMobile = WALLET_PHONE_RE.test(mobile);
+    const identifier = byMobile ? mobile : readIdentifier(raw);
     if (!identifier) {
       await verifyPasswordAgainstDummy(password);
       return errorJson('invalid_credentials', 401);
@@ -391,9 +431,15 @@ export function application({ db }) {
     const limit = await consume(db, 'login', identifier);
     if (!limit.allowed) return json({ error: 'rate_limited' }, 429, { 'retry-after': '900' });
 
-    const found = rows(await db.from('users')
-      .select(`${USER_COLUMNS},password_salt,password_hash,password_iterations`)
-      .eq(identifier.includes('@') ? 'email' : 'username', identifier).limit(1));
+    const columns = `${USER_COLUMNS},password_salt,password_hash,password_iterations`;
+    let found = byMobile
+      ? rows(await db.from('users').select(columns).eq('phone', mobile).limit(1))
+      : rows(await db.from('users').select(columns)
+        .eq(identifier.includes('@') ? 'email' : 'username', identifier).limit(1));
+    if (byMobile && found.length === 0) {
+      // An all-digit username (a dietitian account) is still a valid identifier.
+      found = rows(await db.from('users').select(columns).eq('username', mobile).limit(1));
+    }
 
     if (found.length !== 1) {
       await verifyPasswordAgainstDummy(password);
@@ -440,7 +486,21 @@ export function application({ db }) {
     }
     if (body?.gender !== undefined) patch.gender = readGender(body.gender);
     if (body?.birth_year !== undefined) patch.birth_year = readInt(body.birth_year, 1920, new Date().getUTCFullYear() - 10);
-    if (body?.height_cm !== undefined) patch.height_cm = readInt(body.height_cm, 110, 230);
+    if (body?.height_cm !== undefined) {
+      const heightCm = readInt(body.height_cm, 110, 230);
+      if (user.role === 'patient') {
+        // Height is recorded after activation, so the BMI check runs here against the
+        // latest recorded weight instead of at registration.
+        const latestWeight = rows(await db.from('vitals')
+          .select('weight_kg,measured_at').eq('user_id', user.id)
+          .order('measured_at', { ascending: false }).limit(30))
+          .find((vital) => vital.weight_kg != null);
+        if (latestWeight && bmiOverLimit(latestWeight.weight_kg, heightCm)) {
+          return json({ error: 'bmi_too_high', bmi: bmiValue(latestWeight.weight_kg, heightCm) }, 422);
+        }
+      }
+      patch.height_cm = heightCm;
+    }
     if (body?.target_weight !== undefined) patch.target_weight = readInt(body.target_weight, 25, 350);
     if (body?.target_calories !== undefined) patch.target_calories = readInt(body.target_calories, 800, 5000);
     if (body?.waist_cm !== undefined) patch.waist_cm = readInt(body.waist_cm, 40, 250);
@@ -459,17 +519,27 @@ export function application({ db }) {
   // No email service is configured, so a reset request goes to the dietitian, who issues a temporary password.
   async function forgotPassword(request) {
     const body = await readJson(request);
+    // A patient asks with the mobile number registered to the account, or with an email
+    // on accounts created before the number became the identifier.
+    const raw = typeof body?.email === 'string' ? body.email.trim()
+      : (typeof body?.identifier === 'string' ? body.identifier.trim() : '');
+    const mobile = raw.replace(/[\s-]/g, '');
+    const byMobile = WALLET_PHONE_RE.test(mobile);
     let email = null;
-    try { email = readEmail(body?.email); } catch { email = null; }
-    if (email) {
-      const limit = await consume(db, 'forgot', email);
+    if (!byMobile) {
+      try { email = readEmail(raw); } catch { email = null; }
+    }
+    const key = byMobile ? mobile : email;
+    if (key) {
+      const limit = await consume(db, 'forgot', key);
       if (!limit.allowed) return json({ error: 'rate_limited' }, 429, { 'retry-after': '3600' });
-      const found = rows(await db.from('users').select('id,name,phone,role').eq('email', email).limit(1));
+      const found = rows(await db.from('users').select('id,name,phone,role')
+        .eq(byMobile ? 'phone' : 'email', key).limit(1));
       if (found.length === 1 && found[0].role === 'patient') {
         await notifyDietitians({
           type: 'password_reset',
           title: 'طلب استعادة كلمة المرور',
-          body: `${found[0].name} (${email})${found[0].phone ? ` · ${found[0].phone}` : ''} طلبت استعادة كلمة المرور.`,
+          body: `${found[0].name} (${found[0].phone ?? key}) طلبت استعادة كلمة المرور.`,
           link: `/clinic/patients/${found[0].id}`,
         });
       }
@@ -591,6 +661,9 @@ export function application({ db }) {
     if (weight == null && systolic == null && glucose == null) fail('invalid_input');
     if ((systolic == null) !== (diastolic == null)) fail('invalid_input');
     if (systolic != null && diastolic != null && diastolic >= systolic) fail('invalid_input');
+    if (weight != null && user.role === 'patient' && user.height_cm && bmiOverLimit(weight, user.height_cm)) {
+      return json({ error: 'bmi_too_high', bmi: bmiValue(weight, user.height_cm) }, 422);
+    }
     const context = body?.glucose_context == null ? null
       : (['fasting', 'post_meal', 'random'].includes(body.glucose_context) ? body.glucose_context : fail('invalid_input'));
 
@@ -934,7 +1007,7 @@ export function application({ db }) {
 
   async function adminSummary(request) {
     await requireDietitian(request);
-    const patients = rows(await db.from('users').select('id,condition,created_at')
+    const patients = rows(await db.from('users').select('id,condition,created_at,activated_at')
       .eq('role', 'patient').limit(300));
     const subscriptions = rows(await db.from('subscriptions')
       .select('user_id,status,ends_at,amount').limit(500));
@@ -953,7 +1026,8 @@ export function application({ db }) {
       .map((sub) => sub.user_id));
     const paid = payments.filter((payment) => payment.status === 'paid');
     return json({
-      patients: patients.length,
+      patients: patients.filter((patient) => patient.activated_at).length,
+      pending_registrations: patients.filter((patient) => !patient.activated_at).length,
       active_subscriptions: activeUserIds.size,
       pending_appointments: appointments.filter((item) => item.status === 'requested').length,
       upcoming_appointments: appointments.filter((item) => ['requested', 'confirmed'].includes(item.status)).length,
@@ -968,8 +1042,12 @@ export function application({ db }) {
   async function adminPatients(request) {
     await requireDietitian(request);
     const q = (new URL(request.url).searchParams.get('q') ?? '').trim().toLowerCase().slice(0, 60);
+    // status=pending lists the people who registered but have not been activated, so they
+    // stay out of the patient list until a payment is confirmed.
+    const pendingOnly = new URL(request.url).searchParams.get('status') === 'pending';
     const patients = rows(await db.from('users').select(USER_COLUMNS)
-      .eq('role', 'patient').order('created_at', { ascending: false }).limit(100));
+      .eq('role', 'patient').order('created_at', { ascending: false }).limit(100))
+      .filter((patient) => (pendingOnly ? !patient.activated_at : Boolean(patient.activated_at)));
     const subscriptions = rows(await db.from('subscriptions')
       .select('user_id,kind,status,ends_at,amount').limit(500));
     const vitals = rows(await db.from('vitals')

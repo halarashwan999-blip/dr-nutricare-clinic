@@ -8,10 +8,10 @@ import { Button } from '@/components/ui/button';
 
 export const FORGOT_COPY = {
   title: 'استعادة كلمة المرور',
-  intro: 'اكتب البريد الإلكتروني المسجل في حسابك، وسنبلغ الأخصائية بطلبك لتزويدك بكلمة مرور مؤقتة.',
+  intro: 'اكتب رقم الموبايل المسجل في حسابك (أو البريد الإلكتروني للحسابات القديمة)، وسنبلغ الأخصائية بطلبك لتزويدك بكلمة مرور مؤقتة.',
   submit: 'إرسال الطلب',
   doneTitle: 'تم استلام طلبك',
-  done: 'إذا كان هذا البريد مسجلًا لدينا فقد وصل طلبك إلى الأخصائية، وستتواصل معك لتزويدك بكلمة مرور مؤقتة. بعد تسجيل الدخول بها يمكنك تغييرها من صفحة «الملف الشخصي».',
+  done: 'إذا كان هذا الرقم أو البريد مسجلًا لدينا فقد وصل طلبك إلى الأخصائية، وستتواصل معك لتزويدك بكلمة مرور مؤقتة. بعد تسجيل الدخول بها يمكنك تغييرها من صفحة «الملف الشخصي».',
   back: 'العودة إلى تسجيل الدخول',
 };
 
@@ -55,8 +55,8 @@ export function ForgotPasswordPage() {
             <form className="space-y-4" onSubmit={onSubmit} noValidate>
               <h1 className="text-xl font-bold">{FORGOT_COPY.title}</h1>
               <p className="text-sm leading-7 text-muted-foreground">{FORGOT_COPY.intro}</p>
-              <Field label="البريد الإلكتروني" htmlFor="forgot-email">
-                <input id="forgot-email" type="email" dir="ltr" className="input-base text-right" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" placeholder="name@example.com" />
+              <Field label="رقم الموبايل أو البريد الإلكتروني" htmlFor="forgot-email">
+                <input id="forgot-email" type="text" dir="ltr" className="input-base text-right" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="username" placeholder="01012345678" />
               </Field>
               {error && <Alert tone="red">{error}</Alert>}
               <Button type="submit" className="h-11 w-full rounded-full text-sm" disabled={busy || !email.trim()}>

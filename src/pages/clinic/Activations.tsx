@@ -5,7 +5,7 @@ import { api, errorMessage } from '@/api';
 import { Alert, Badge, EmptyState, LoadingBlock, Modal, SectionCard, Spinner } from '@/components/ui-kit';
 import { Button } from '@/components/ui/button';
 import { fmtDateTime, fmtMoney, PAYMENT_LABELS } from '@/utils';
-import type { PaymentWithPatient } from '@/types';
+import type { PatientListItem, PaymentWithPatient } from '@/types';
 
 interface PaymentsResponse {
   payments: PaymentWithPatient[];
@@ -15,6 +15,9 @@ interface PaymentsResponse {
 
 export function ClinicActivations() {
   const { data, error, loading, reload } = useApi<PaymentsResponse>('/api/admin/payments?status=pending');
+  // Accounts created with a name and a phone number that have not been activated yet.
+  const pendingRegistrations = useApi<PatientListItem[]>('/api/admin/patients?status=pending');
+  const [activating, setActivating] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState<PaymentWithPatient | null>(null);
@@ -51,7 +54,22 @@ export function ClinicActivations() {
     }
   }
 
+  async function activate(patient: PatientListItem, kind: 'monthly' | 'quarter') {
+    setActionError(null);
+    setActivating(`${patient.id}:${kind}`);
+    try {
+      await api(`/api/admin/patients/${patient.id}/activate`, { method: 'POST', body: { kind } });
+      setDone('تم تفعيل الحساب وبدأ الاشتراك.');
+      pendingRegistrations.reload();
+    } catch (reason) {
+      setActionError(errorMessage(reason));
+    } finally {
+      setActivating(null);
+    }
+  }
+
   const payments = data?.payments ?? [];
+  const registrations = pendingRegistrations.data ?? [];
 
   return (
     <div className="space-y-5">
@@ -129,6 +147,40 @@ export function ClinicActivations() {
           })}
         </div>
       )}
+
+      <SectionCard
+        title="سجّلوا بانتظار الدفع"
+        description="حسابات أُنشئت بالاسم ورقم الموبايل فقط. لا تُفتح بياناتها ولا تظهر في صفحة المرضى إلا بعد تأكيد الدفع أو تفعيلها يدويًا من هنا."
+      >
+        {pendingRegistrations.loading && !pendingRegistrations.data ? <LoadingBlock /> : registrations.length === 0 ? (
+          <p className="text-xs text-muted-foreground">لا توجد حسابات بانتظار الدفع.</p>
+        ) : (
+          <ul className="divide-y divide-border/70">
+            {registrations.map((patient) => (
+              <li key={patient.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold">{patient.name}</p>
+                  <p className="mt-0.5 font-mono text-[11px] text-muted-foreground" dir="ltr">{patient.phone ?? '—'}</p>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">سجّل في {fmtDateTime(patient.created_at)}</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button type="button" size="sm" variant="outline" className="rounded-full text-xs" onClick={() => void activate(patient, 'monthly')} disabled={activating !== null}>
+                    {activating === `${patient.id}:monthly` ? <Spinner /> : <Wallet className="size-3.5" />} تفعيل شهري
+                  </Button>
+                  <Button type="button" size="sm" variant="outline" className="rounded-full text-xs" onClick={() => void activate(patient, 'quarter')} disabled={activating !== null}>
+                    {activating === `${patient.id}:quarter` ? <Spinner /> : <Wallet className="size-3.5" />} تفعيل 3 شهور
+                  </Button>
+                  {patient.phone && (
+                    <a href={`https://wa.me/${patient.phone.replace(/^0/, '20')}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100">
+                      <MessageCircle className="size-3.5" /> واتساب
+                    </a>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </SectionCard>
 
       <SectionCard title="كيف يتم التأكيد؟">
         <ul className="space-y-2 text-xs leading-6 text-muted-foreground">

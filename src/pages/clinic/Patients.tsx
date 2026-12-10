@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft, Search, Users } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, Search, Users } from 'lucide-react';
 import { useApi } from '@/hooks';
 import { Badge, EmptyState, LoadingBlock } from '@/components/ui-kit';
 import { Avatar } from '@/components/ui-kit';
@@ -24,9 +24,14 @@ export function ClinicPatients() {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">المرضى</h1>
-          <p className="mt-1 text-xs text-muted-foreground sm:text-sm">افتح ملف أي مريض لمراجعة قياساته ووجباته، وإنشاء الخطة الغذائية واعتمادها.</p>
+          <p className="mt-1 text-xs text-muted-foreground sm:text-sm">المرضى المفعّلون بعد تأكيد الدفع فقط. افتح ملف أي مريض لمراجعة قياساته ووجباته، وإنشاء الخطة الغذائية واعتمادها.</p>
         </div>
-        <Badge tone="green">{data ? `${data.length} مريضًا` : 'جارٍ التحميل'}</Badge>
+        <div className="flex flex-wrap items-center gap-2">
+          <a href="#/clinic/activations" className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100">
+            <BadgeCheck className="size-3.5" /> سجّلوا بانتظار الدفع
+          </a>
+          <Badge tone="green">{data ? `${data.length} مريضًا` : 'جارٍ التحميل'}</Badge>
+        </div>
       </header>
 
       <div className="card-soft p-3">
@@ -62,7 +67,8 @@ export function ClinicPatients() {
                         <p className="text-sm font-semibold">{patient.name}</p>
                         {patient.subscription ? <Badge tone="green">اشتراك {daysLeft(patient.subscription.ends_at)} يوم</Badge> : <Badge tone="amber">بدون اشتراك</Badge>}
                       </div>
-                      <p className="mt-0.5 break-all text-[11px] text-muted-foreground" dir="ltr">{patient.email}</p>
+                      {patient.phone && <p className="mt-0.5 font-mono text-[11px] text-muted-foreground" dir="ltr">{patient.phone}</p>}
+                      {patient.email && <p className="mt-0.5 break-all text-[11px] text-muted-foreground" dir="ltr">{patient.email}</p>}
                       <div className="mt-1 flex flex-wrap items-center gap-1.5">
                         {conditions.slice(0, 4).map((id) => <span key={id} className="rounded-full bg-secondary/70 px-2 py-0.5 text-[10px] text-secondary-foreground">{CONDITION_LABELS[id]}</span>)}
                       </div>

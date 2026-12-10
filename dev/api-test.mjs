@@ -22,36 +22,51 @@ function assert(condition, label) {
 }
 
 const stamp = Date.now();
-const patientEmail = `mona${stamp}@example.com`;
+const suffix = String(stamp).slice(-8);
+const patientPhone = `010${suffix}`;
+const pendingPhone = `012${suffix}`;
 
 const health = await call('/api/health');
 assert(health.json.ok === true && health.json.dietitian_registration === true, 'health + dietitian code');
 
+// Registration takes a name, a mobile number and a password, and nothing else.
 const reg = await call('/api/auth/register', {
   method: 'POST',
-  body: { role: 'patient', name: 'منى أحمد', email: patientEmail, password: 'StrongPass123', phone: '01012345678', condition: 'obesity', gender: 'female', birth_year: 1988, height_cm: 165 },
+  body: {
+    role: 'patient', name: 'منى أحمد', phone: patientPhone, password: 'StrongPass123',
+    // Health fields sent by an old client are ignored, not stored.
+    condition: 'obesity', gender: 'female', birth_year: 1988, height_cm: 165, weight_kg: 90,
+  },
 });
 assert(reg.status === 201 && reg.json.user.name === 'منى أحمد' && reg.cookie, 'patient registration with Arabic name');
 assert(!('password_hash' in reg.json.user) && !('password_salt' in reg.json.user), 'registration response never exposes password hashes');
 assert(/HttpOnly/i.test(reg.setCookie ?? '') && /SameSite=Lax/i.test(reg.setCookie ?? ''), 'session cookie is HttpOnly + SameSite=Lax');
 assert(reg.json.user.activated_at === null, 'new patient starts unactivated');
+assert(reg.json.user.phone === patientPhone && !('email' in reg.json.user), 'patient account is keyed by the mobile number');
+assert(reg.json.user.height_cm === null && reg.json.user.condition === null, 'registration stores no health data');
 const patientCookie = reg.cookie;
 const patientId = reg.json.user.id;
 
 const badJson = await fetch(base + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"email":' });
 assert(badJson.status === 400, 'invalid JSON returns 400 (not 500)');
 
-const badCondition = await call('/api/auth/register', {
+const badMobile = await call('/api/auth/register', {
   method: 'POST',
-  body: { role: 'patient', name: 'حالة خاطئة', email: `bad${stamp}@example.com`, password: 'StrongPass123', condition: 'cancer' },
+  body: { role: 'patient', name: 'رقم خاطئ', phone: '12345', password: 'StrongPass123' },
 });
-assert(badCondition.status === 400 && badCondition.json.error === 'invalid_condition', 'unknown condition rejected with 400');
+assert(badMobile.status === 400 && badMobile.json.error === 'invalid_phone', 'non-Egyptian mobile number rejected');
 
-const wrongLogin = await call('/api/auth/login', { method: 'POST', body: { email: patientEmail, password: 'WrongPass123' } });
+const shortPassword = await call('/api/auth/register', {
+  method: 'POST',
+  body: { role: 'patient', name: 'كلمة قصيرة', phone: `011${suffix}`, password: 'short' },
+});
+assert(shortPassword.status === 400 && shortPassword.json.error === 'weak_password', 'short password rejected');
+
+const wrongLogin = await call('/api/auth/login', { method: 'POST', body: { identifier: patientPhone, password: 'WrongPass123' } });
 assert(wrongLogin.status === 401 && wrongLogin.json.error === 'invalid_credentials', 'wrong password rejected');
 
 const me = await call('/api/auth/me', { cookie: patientCookie });
-assert(me.status === 200 && me.json.user.email === patientEmail, 'session me');
+assert(me.status === 200 && me.json.user.phone === patientPhone, 'session me');
 assert(!('password_hash' in me.json.user), 'session response never exposes password hashes');
 
 const pendingProfile = await call('/api/profile', { method: 'PATCH', cookie: patientCookie, body: { waist_cm: 96 } });
@@ -66,8 +81,8 @@ assert(pendingAppts.status === 403, 'pending patient cannot book appointments');
 const pendingBilling = await call('/api/billing', { cookie: patientCookie });
 assert(pendingBilling.status === 200 && pendingBilling.json.payments.length === 0 && pendingBilling.json.subscription === null, 'pending patient can still open billing');
 
-const dupRegister = await call('/api/auth/register', { method: 'POST', body: { role: 'patient', name: 'منى أحمد', email: patientEmail, password: 'StrongPass123', condition: 'obesity' } });
-assert(dupRegister.status === 409, 'duplicate email rejected');
+const dupRegister = await call('/api/auth/register', { method: 'POST', body: { role: 'patient', name: 'منى أحمد', phone: patientPhone, password: 'StrongPass123' } });
+assert(dupRegister.status === 409 && dupRegister.json.error === 'phone_taken', 'duplicate mobile number rejected');
 
 const patientAdmin = await call('/api/admin/summary', { cookie: patientCookie });
 assert(patientAdmin.status === 403, 'patient cannot access admin routes');
@@ -83,13 +98,23 @@ const docLogin = await call('/api/auth/login', { method: 'POST', body: { identif
 assert(docLogin.status === 200 && docLogin.json.user.role === 'dietitian', 'dietitian logs in with username + password');
 assert((await call('/api/auth/login', { method: 'POST', body: { identifier: doctorUsername, password: 'WrongPass123' } })).status === 401, 'wrong dietitian password rejected');
 
+const pendingReg = await call('/api/auth/register', {
+  method: 'POST', body: { role: 'patient', name: 'نور حسن', phone: pendingPhone, password: 'StrongPass123' },
+});
+assert(pendingReg.status === 201, 'second patient registers without paying');
+const patientRows = await call('/api/admin/patients', { cookie: doctorCookie });
+assert(!patientRows.json.some((row) => row.id === pendingReg.json.user.id), 'unactivated registration stays out of the patient list');
+assert(!patientRows.json.some((row) => row.id === patientId), 'unactivated patient is not listed before the payment is confirmed');
+const pendingRows = await call('/api/admin/patients?status=pending', { cookie: doctorCookie });
+assert(pendingRows.json.some((row) => row.id === pendingReg.json.user.id), 'unactivated registration appears under pending');
+
 const dupUser = await call('/api/auth/register', { method: 'POST', body: { role: 'dietitian', access_code: 'GHIZAI-DEV-2026', name: 'د. مكرر', username: doctorUsername, password: 'DoctorPass123' } });
 assert(dupUser.status === 409 && dupUser.json.error === 'username_taken', 'duplicate username rejected');
 const badUsername = await call('/api/auth/register', { method: 'POST', body: { role: 'dietitian', access_code: 'GHIZAI-DEV-2026', name: 'د. رمز', username: 'a', password: 'DoctorPass123' } });
 assert(badUsername.status === 400 && badUsername.json.error === 'invalid_username', 'short username rejected');
 
-const patientLogin = await call('/api/auth/login', { method: 'POST', body: { email: patientEmail, password: 'StrongPass123' } });
-assert(patientLogin.status === 200 && patientLogin.json.user.email === patientEmail, 'patient login by email still works');
+const patientLogin = await call('/api/auth/login', { method: 'POST', body: { identifier: patientPhone, password: 'StrongPass123' } });
+assert(patientLogin.status === 200 && patientLogin.json.user.phone === patientPhone, 'patient signs in with the mobile number');
 
 const noCode = await call('/api/auth/register', { method: 'POST', body: { role: 'dietitian', access_code: 'WRONG', name: 'د. مجهول', username: `intruder${stamp}`, password: 'DoctorPass123' } });
 assert(noCode.status === 403 && noCode.json.error === 'dietitian_code_invalid', 'dietitian registration requires correct code');
@@ -133,6 +158,11 @@ assert(confirmAgain.status === 409 && confirmAgain.json.error === 'payment_not_p
 const activatedMe = await call('/api/auth/me', { cookie: patientCookie });
 assert(Boolean(activatedMe.json.user.activated_at), 'patient session now shows activation');
 
+const heightOnly = await call('/api/profile', { method: 'PATCH', cookie: patientCookie, body: { height_cm: 150 } });
+assert(heightOnly.status === 200 && heightOnly.json.user.height_cm === 150, 'height is recorded after activation');
+const bmiWeight = await call('/api/vitals', { method: 'POST', cookie: patientCookie, body: { weight_kg: 120 } });
+assert(bmiWeight.status === 422 && bmiWeight.json.error === 'bmi_too_high' && bmiWeight.json.bmi > 40, 'a weight that puts BMI above 40 is declined after activation');
+
 const profile = await call('/api/profile', {
   method: 'PATCH', cookie: patientCookie,
   body: { waist_cm: 96, arm_cm: 31, conditions: ['obesity', 'hypertension'] },
@@ -159,6 +189,12 @@ assert(vital.status === 201 && vital.json.weight_kg === 82, 'add vitals');
 const vitalList = await call('/api/vitals', { cookie: patientCookie });
 assert(vitalList.json.length === 1, 'list vitals');
 
+// With a weight on file, a height that would put BMI above 40 is declined and not saved.
+const bmiHeight = await call('/api/profile', { method: 'PATCH', cookie: patientCookie, body: { height_cm: 110 } });
+assert(bmiHeight.status === 422 && bmiHeight.json.error === 'bmi_too_high', 'a height that puts BMI above 40 is declined too');
+const afterBlocked = await call('/api/auth/me', { cookie: patientCookie });
+assert(afterBlocked.json.user.height_cm === 150, 'declined height is not stored');
+
 const inbodyImage = `data:image/jpeg;base64,${Buffer.from(new Uint8Array(600).fill(7)).toString('base64')}`;
 const inbody = await call('/api/inbody', { method: 'POST', cookie: patientCookie, body: { image: inbodyImage, taken_at: '2026-11-26', note: 'قياس صباحي' } });
 assert(inbody.status === 201 && inbody.json.size_bytes > 300, 'inbody photo upload');
@@ -181,6 +217,7 @@ assert(question.status === 201 && question.json.answer === null, 'patient posts 
 
 const summary = await call('/api/admin/summary', { cookie: doctorCookie });
 assert(summary.json.patients >= 1 && summary.json.active_subscriptions >= 1 && summary.json.open_questions >= 1, 'admin summary');
+assert(summary.json.pending_registrations >= 1, 'summary counts the registrations still awaiting payment');
 assert(summary.json.pending_activations === 0, 'no pending activations after confirmation');
 
 const patients = await call('/api/admin/patients?q=منى', { cookie: doctorCookie });

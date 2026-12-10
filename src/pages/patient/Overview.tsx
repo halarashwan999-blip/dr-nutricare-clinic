@@ -4,7 +4,7 @@ import {
 } from 'lucide-react';
 import { useSession } from '@/session';
 import { useApi } from '@/hooks';
-import { Badge, EmptyState, LoadingBlock, Progress, SectionCard, StatCard } from '@/components/ui-kit';
+import { Alert, Badge, EmptyState, LoadingBlock, Progress, SectionCard, StatCard } from '@/components/ui-kit';
 import { TrendChart } from '@/components/TrendChart';
 import { InstallApp } from '@/components/install-app';
 import {
@@ -53,6 +53,9 @@ export function PatientOverview() {
     .map((item) => ({ label: fmtShort(item.measured_at), value: item.weight_kg as number }));
 
   const planMeals = plan.data?.plan.content.meals.slice(0, 3) ?? [];
+  // Registration only takes a name and a phone number, so the health profile can still be
+  // empty right after activation.
+  const needsAssessment = !user.height_cm || !latestWeight;
 
   return (
     <div className="space-y-5">
@@ -69,6 +72,12 @@ export function PatientOverview() {
           {user.condition && <Badge tone="slate">{CONDITION_LABELS[user.condition]}</Badge>}
         </div>
       </header>
+
+      {needsAssessment && (
+        <Alert tone="amber" title="أكمل بياناتك الصحية">
+          سجّل الطول والوزن والحالة الصحية من صفحة <a href="#/app/assessment" className="font-semibold text-primary underline">تقييمي</a> ليبدأ الأخصائي في بناء خطتك الغذائية.
+        </Alert>
+      )}
 
       <InstallApp />
 

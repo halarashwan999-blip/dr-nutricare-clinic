@@ -181,6 +181,7 @@ export interface Catalog {
 
 export interface AdminSummary {
   patients: number;
+  pending_registrations: number;
   active_subscriptions: number;
   pending_appointments: number;
   upcoming_appointments: number;
