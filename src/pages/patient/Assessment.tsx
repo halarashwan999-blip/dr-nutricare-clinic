@@ -3,7 +3,7 @@ import {
   Activity, ArrowLeft, CheckCircle2, ClipboardList, HeartHandshake, Info, MessageCircle, Ruler, Save,
   Scale, Sparkles, Target,
 } from 'lucide-react';
-import { useSession } from '@/session';
+import { useSession, usePatientAccess } from '@/session';
 import { useApi } from '@/hooks';
 import { api, errorMessage, ApiError } from '@/api';
 import { useCatalog } from '@/catalog';
@@ -20,6 +20,7 @@ export function PatientAssessment() {
   const { user, updateUser } = useSession();
   const { catalog } = useCatalog();
   const summary = useApi<AssessmentPayload>('/api/assessment');
+  const { hasConsultationAccess } = usePatientAccess();
   const initialized = useRef(false);
 
   const [weight, setWeight] = useState('');
@@ -260,13 +261,14 @@ export function PatientAssessment() {
               ))}
             </ul>
             <div className="mt-4 flex flex-wrap gap-2">
-              {summary.data?.subscribed ? (
-                <>
-                  <a href="#/app/questions" className="inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 py-2 text-xs font-semibold hover:bg-muted"><MessageCircle className="size-3.5" /> اسأل الأخصائي</a>
-                  <a href="#/app/plan" className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground"><ClipboardList className="size-3.5" /> خطتي</a>
-                </>
-              ) : (
-                <a href="#/app/billing" className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground"><ClipboardList className="size-3.5" /> باقات المتابعة</a>
+              {hasConsultationAccess && (
+                <a href="#/app/plan" className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground"><ClipboardList className="size-3.5" /> خطتي</a>
+              )}
+              {summary.data?.subscribed && (
+                <a href="#/app/questions" className="inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 py-2 text-xs font-semibold hover:bg-muted"><MessageCircle className="size-3.5" /> اسأل الأخصائي</a>
+              )}
+              {!hasConsultationAccess && (
+                <a href="#/app/billing" className="inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 py-2 text-xs font-semibold hover:bg-muted"><ClipboardList className="size-3.5" /> باقات المتابعة</a>
               )}
             </div>
           </SectionCard>

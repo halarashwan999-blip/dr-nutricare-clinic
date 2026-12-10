@@ -11,7 +11,6 @@ import type { AssessmentPayload } from '@/types';
 // The first consultation opens the profile and the assessment only, and only while its
 // window is open. These are the parts of the site that wait for a follow-up subscription.
 export const FOLLOW_UP_FEATURES: Array<{ path: string; label: string; icon: typeof Ruler }> = [
-  { path: '/app/plan', label: 'الخطة الغذائية', icon: ClipboardList },
   { path: '/app/meals', label: 'سجل الطعام', icon: UtensilsCrossed },
   { path: '/app/vitals', label: 'متابعة القياسات', icon: Ruler },
   { path: '/app/questions', label: 'الاستفسارات', icon: MessageCircle },
@@ -60,7 +59,7 @@ export function SubscriptionLock({ path }: { path: string }) {
         <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-amber-100 text-amber-700"><LockKeyhole className="size-7" /></span>
         <h1 className="mt-4 text-2xl font-bold tracking-tight">{feature} ضمن باقة المتابعة</h1>
         <p className="mx-auto mt-2 max-w-lg text-sm leading-7 text-muted-foreground">
-          استشارتك الأولى تشمل التقييم والاستشارة فقط. {feature} والخطة الغذائية وسجل الطعام والقياسات والاستفسارات والمواعيد تُفتح بعد الاشتراك في باقة المتابعة.
+          استشارتك الأولى تشمل التقييم وخطة الطعام فقط. {feature} وسجل الطعام والقياسات والاستفسارات والمواعيد تُفتح بعد الاشتراك في باقة المتابعة.
         </p>
         <div className="mt-5 flex flex-wrap justify-center gap-3">
           <a href="#/app/billing" className="inline-flex h-10 items-center gap-1.5 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground">
@@ -106,7 +105,7 @@ export function ConsultationOverview() {
         </p>
       </header>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-3">
         <SectionCard title="١. تقييمك" description="الطول والوزن والحالة الصحية، وهي ما تحتاجه الأخصائية لمراجعة حالتك.">
           {consultationOpen ? (
             <>
@@ -131,7 +130,17 @@ export function ConsultationOverview() {
           )}
         </SectionCard>
 
-        <SectionCard title="٢. المتابعة الشهرية" description="تُفتح مع باقة المتابعة: 500 ج.م شهريًا أو 1,250 ج.م لخطة 3 شهور.">
+        <SectionCard title="٢. خطتك الغذائية" description="خطة طعام مبنية على تقييمك، من الأخصائية.">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs">{consultationOpen ? 'خطتك تظهر هنا بمجرد ما الأخصائية تنشرها.' : 'خطتك محفوظة ومتاحة للقراءة.'}</span>
+            <Badge tone={consultationOpen ? 'green' : 'blue'}><ClipboardList className="size-3.5" /> {consultationOpen ? 'متاحة' : 'للقراءة'}</Badge>
+          </div>
+          <a href="#/app/plan" className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground">
+            عرض خطتي <ArrowLeft className="size-3.5" />
+          </a>
+        </SectionCard>
+
+        <SectionCard title="٣. المتابعة الشهرية" description="تُفتح مع باقة المتابعة: 500 ج.م شهريًا أو 1,250 ج.م لخطة 3 شهور.">
           <ul className="space-y-1.5">
             {FOLLOW_UP_FEATURES.map((item) => (
               <li key={item.path} className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -146,7 +155,7 @@ export function ConsultationOverview() {
       </div>
 
       <p className="text-[11px] leading-6 text-muted-foreground">
-        الاستشارة الأولى لا تشمل فترة متابعة. بياناتك وتقييمك محفوظان، وعند الاشتراك تكمل من حيث توقفت.
+        الاستشارة الأولى تشمل التقييم وخطة الطعام لمدة أسبوع، ولا تشمل فترة متابعة. بياناتك وتقييمك وخطتك محفوظون، وعند الاشتراك تكمل من حيث توقفت.
       </p>
     </div>
   );

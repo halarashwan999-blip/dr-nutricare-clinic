@@ -1593,7 +1593,9 @@ export function application({ db }) {
         return deleteInbody(inbodyPath[1], requireActivated(await requireUserRow(request)));
       }
 
-      if (path === '/api/plans/current' && method === 'GET') return currentPlan(await requireSubscribed(await requireUserRow(request)));
+      // The diet plan is part of the paid consultation: it stays readable even after the
+      // consultation window ends. New revisions come from the dietitian, not the patient.
+      if (path === '/api/plans/current' && method === 'GET') return currentPlan(requireActivated(await requireUserRow(request)));
       if (path === '/api/questions' && method === 'GET') return listQuestions(await requireSubscribed(await requireUserRow(request)));
       if (path === '/api/questions' && method === 'POST') return addQuestion(request, await requireSubscribed(await requireUserRow(request)));
       if (path === '/api/appointments' && method === 'GET') return listAppointments(await requireSubscribed(await requireUserRow(request)));

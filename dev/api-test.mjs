@@ -348,7 +348,7 @@ assert(consultMeals.status === 403 && consultMeals.json.error === 'subscription_
 const consultVitals = await call('/api/vitals', { cookie: consultCookie });
 assert(consultVitals.status === 403 && consultVitals.json.error === 'subscription_required', 'the measurements stay closed on a consultation');
 const consultPlan = await call('/api/plans/current', { cookie: consultCookie });
-assert(consultPlan.status === 403, 'the diet plan stays closed on a consultation');
+assert(consultPlan.status === 200, 'the diet plan is part of the paid consultation');
 const consultQuestions = await call('/api/questions', { cookie: consultCookie });
 assert(consultQuestions.status === 403, 'the questions stay closed on a consultation');
 const consultBilling = await call('/api/billing', { cookie: consultCookie });
@@ -367,6 +367,10 @@ if (windowOpen) {
   assert(Boolean(consultRow) && consultRow.subscription === null && Boolean(consultRow.consultation_until), 'the dietitian sees the consultation window on the patient');
 } else {
   assert(assessment.status === 403 && assessment.json.error === 'consultation_expired', 'a closed window locks the assessment again');
+  const planAfterWindow = await call('/api/plans/current', { cookie: consultCookie });
+  assert(planAfterWindow.status === 200, 'the plan stays readable after the consultation window ends');
+  const mealsAfterWindow = await call('/api/meals', { cookie: consultCookie });
+  assert(mealsAfterWindow.status === 403, 'the follow-up features stay closed after the window ends');
 }
 
 // A subscription bought after the consultation opens the follow-up at once and keeps the assessment.
