@@ -12,6 +12,7 @@ interface BillingResponse {
   payments: Payment[];
   subscription: Subscription | null;
   latest_subscription: Subscription | null;
+  consultation_until: string | null;
   pricing: Record<PaymentKind, PricingInfo>;
 }
 
@@ -32,6 +33,9 @@ export function PatientBilling() {
   const active = billing.data?.subscription ?? subscription;
   const payments = billing.data?.payments ?? [];
   const pending = payments.find((payment) => payment.status === 'pending') ?? null;
+  // The paid first consultation runs for a week on its own, without a subscription.
+  const consultationUntil = active ? null : billing.data?.consultation_until ?? null;
+  const consultationOpen = Boolean(consultationUntil && Date.parse(consultationUntil) > Date.now());
 
   return (
     <div className="space-y-5">
@@ -63,6 +67,20 @@ export function PatientBilling() {
                 <Badge tone="slate">آخر اشتراك منتهٍ</Badge>
               )}
             </div>
+          </div>
+        ) : consultationUntil ? (
+          <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+            <div>
+              <p className="text-sm font-semibold">
+                {consultationOpen ? 'استشارتك الأولى مفتوحة' : 'انتهت استشارتك الأولى'}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {consultationOpen
+                  ? `مفتوحة حتى ${fmtDate(consultationUntil)} — التقييم والاستشارة فقط، والمتابعة تفتح مع باقة.`
+                  : `انتهت في ${fmtDate(consultationUntil)} — ادفع استشارة جديدة أو اشترك في المتابعة.`}
+              </p>
+            </div>
+            <Badge tone={consultationOpen ? 'blue' : 'amber'}>{consultationOpen ? 'استشارة أولى' : 'بدون استشارة'}</Badge>
           </div>
         ) : (
           <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">

@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { LayoutDashboard, UtensilsCrossed, Activity, ClipboardList, CreditCard, CalendarClock, UserRound, Users, Wallet, LogOut, Video, Sparkles, Ruler, MessageCircle, BadgeCheck } from 'lucide-react';
+import { LayoutDashboard, UtensilsCrossed, Activity, ClipboardList, CreditCard, CalendarClock, UserRound, Users, Wallet, LogOut, Video, Sparkles, Ruler, MessageCircle, BadgeCheck, Lock, Clock } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useSession } from '@/session';
+import { useSession, usePatientAccess } from '@/session';
+import { isLockedForPatient } from '@/components/subscription-lock';
 import { Logo } from '@/components/brand';
 import { LangSwitch } from '@/i18n';
 import { NotificationBell } from '@/components/notification-bell';
@@ -40,6 +41,7 @@ function isActive(path: string, href: string) {
 
 function Sidebar({ nav, path }: { nav: NavItem[]; path: string }) {
   const { user, subscription, logout } = useSession();
+  const { consultationOpen, consultationUntil, hasConsultationAccess } = usePatientAccess();
   const isPatient = user?.role === 'patient';
   const remaining = daysLeft(subscription?.ends_at);
   return (
@@ -55,6 +57,7 @@ function Sidebar({ nav, path }: { nav: NavItem[]; path: string }) {
       <nav className="mt-8 flex flex-1 flex-col gap-1" aria-label="التنقل الرئيسي">
         {nav.map((item) => {
           const active = isActive(path, item.href);
+          const locked = isPatient && isLockedForPatient(item.href, Boolean(subscription), hasConsultationAccess);
           return (
             <a
               key={item.href}
@@ -67,6 +70,7 @@ function Sidebar({ nav, path }: { nav: NavItem[]; path: string }) {
             >
               <item.icon className={cn('size-[18px]', active && 'text-primary')} />
               {item.label}
+              {locked && <Lock className="ms-auto size-3.5 opacity-50" aria-label="مغلق" />}
             </a>
           );
         })}
@@ -82,10 +86,18 @@ function Sidebar({ nav, path }: { nav: NavItem[]; path: string }) {
               </div>
               <p className="mt-1 text-[11px] text-muted-foreground">ينتهي في {fmtDate(subscription.ends_at)}</p>
             </>
+          ) : consultationOpen ? (
+            <>
+              <div className="flex items-center justify-between">
+                <p className="flex items-center gap-1.5 text-xs font-semibold"><Clock className="size-3.5 text-primary" /> استشارتك الأولى مفتوحة</p>
+              </div>
+              <p className="mt-1 text-[11px] text-muted-foreground">تنتهي في <span>{fmtDate(consultationUntil ?? undefined)}</span></p>
+              <a href="#/app/billing" className="mt-2.5 inline-flex text-xs font-semibold text-primary hover:underline">اشترك في المتابعة <span aria-hidden>←</span></a>
+            </>
           ) : (
             <>
-              <p className="flex items-center gap-1.5 text-xs font-semibold"><Sparkles className="size-3.5 text-primary" /> ابدأ متابعتك</p>
-              <p className="mt-1 text-[11px] leading-5 text-muted-foreground">احجز الاستشارة أو باقة المتابعة إلكترونيًا من داخل الموقع.</p>
+              <p className="flex items-center gap-1.5 text-xs font-semibold"><Lock className="size-3.5 text-amber-600" /> انتهت استشارتك الأولى</p>
+              <p className="mt-1 text-[11px] leading-5 text-muted-foreground">ادفع استشارة جديدة أو اشترك في باقة المتابعة.</p>
               <a href="#/app/billing" className="mt-2.5 inline-flex text-xs font-semibold text-primary hover:underline">عرض الباقات ←</a>
             </>
           )}
@@ -113,7 +125,8 @@ function Sidebar({ nav, path }: { nav: NavItem[]; path: string }) {
 }
 
 function MobileHeader({ nav, path }: { nav: NavItem[]; path: string }) {
-  const { user } = useSession();
+  const { user, subscription } = useSession();
+  const { hasConsultationAccess } = usePatientAccess();
   const isDietitian = user?.role === 'dietitian';
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur lg:hidden">
@@ -131,6 +144,7 @@ function MobileHeader({ nav, path }: { nav: NavItem[]; path: string }) {
       <nav className="scrollbar-none flex gap-1 overflow-x-auto px-3 pb-2" aria-label="التنقل">
         {nav.map((item) => {
           const active = isActive(path, item.href);
+          const locked = !isDietitian && isLockedForPatient(item.href, Boolean(subscription), hasConsultationAccess);
           return (
             <a
               key={item.href}
@@ -143,6 +157,7 @@ function MobileHeader({ nav, path }: { nav: NavItem[]; path: string }) {
             >
               <item.icon className="size-3.5" />
               {item.label}
+              {locked && <Lock className="size-3 opacity-60" aria-label="مغلق" />}
             </a>
           );
         })}

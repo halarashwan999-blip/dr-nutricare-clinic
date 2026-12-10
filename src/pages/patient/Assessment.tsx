@@ -14,12 +14,12 @@ import { InbodyUpload } from '@/components/inbody-upload';
 import { Alert, Badge, SectionCard, Spinner } from '@/components/ui-kit';
 import { Button } from '@/components/ui/button';
 import { CONDITION_LABELS, CHRONIC_CONDITIONS } from '@/utils';
-import type { ConditionId, User, Vital } from '@/types';
+import type { AssessmentPayload, ConditionId, User } from '@/types';
 
 export function PatientAssessment() {
   const { user, updateUser } = useSession();
   const { catalog } = useCatalog();
-  const vitals = useApi<Vital[]>('/api/vitals?limit=30');
+  const summary = useApi<AssessmentPayload>('/api/assessment');
   const initialized = useRef(false);
 
   const [weight, setWeight] = useState('');
@@ -35,23 +35,24 @@ export function PatientAssessment() {
   // checked at this step instead of at registration.
   const [declinedBmi, setDeclinedBmi] = useState<number | null>(null);
 
+  // The assessment is saved through its own endpoint: it needs an open consultation or a
+  // subscription, and it is the only place height and weight are entered.
   useEffect(() => {
-    if (initialized.current || !user) return;
-    const latestWeight = (vitals.data ?? []).find((item) => item.weight_kg != null);
-    if (vitals.loading && !vitals.data) return;
+    if (initialized.current || !user || !summary.data) return;
+    const saved = summary.data;
     initialized.current = true;
-    setWeight(latestWeight?.weight_kg ? String(latestWeight.weight_kg) : '');
-    setHeight(user.height_cm ? String(user.height_cm) : '');
-    setWaist(user.waist_cm ? String(user.waist_cm) : '');
-    setArm(user.arm_cm ? String(user.arm_cm) : '');
-    setGender(user.gender ?? '');
-    setConditions(user.conditions?.length ? user.conditions : user.condition ? [user.condition] : []);
-  }, [user, vitals.data, vitals.loading]);
+    setWeight(saved.weight_kg != null ? String(saved.weight_kg) : '');
+    setHeight(saved.user.height_cm ? String(saved.user.height_cm) : '');
+    setWaist(saved.user.waist_cm ? String(saved.user.waist_cm) : '');
+    setArm(saved.user.arm_cm ? String(saved.user.arm_cm) : '');
+    setGender(saved.user.gender ?? '');
+    setConditions(saved.user.conditions?.length ? saved.user.conditions : saved.user.condition ? [saved.user.condition] : []);
+  }, [user, summary.data]);
 
   if (!user) return null;
 
-  const latestBp = (vitals.data ?? []).find((item) => item.systolic != null && item.diastolic != null);
-  const latestGlucose = (vitals.data ?? []).find((item) => item.glucose != null);
+  const latestBp = summary.data && summary.data.systolic != null && summary.data.diastolic != null ? summary.data : null;
+  const latestGlucose = summary.data && summary.data.glucose != null ? summary.data : null;
   const assessment = assessHealth({
     weight: weight ? Number(weight) : null,
     height: height ? Number(height) : null,
@@ -77,9 +78,10 @@ export function PatientAssessment() {
     }
     setBusy(true);
     try {
-      const profile = await api<{ user: User }>('/api/profile', {
-        method: 'PATCH',
+      const result = await api<{ user: User; weight_kg: number; bmi: number }>('/api/assessment', {
+        method: 'POST',
         body: {
+          weight_kg: Number(weight),
           height_cm: Number(height),
           waist_cm: waist ? Number(waist) : null,
           arm_cm: arm ? Number(arm) : null,
@@ -87,12 +89,8 @@ export function PatientAssessment() {
           ...(gender ? { gender } : {}),
         },
       });
-      updateUser(profile.user);
-      const latestWeight = (vitals.data ?? []).find((item) => item.weight_kg != null);
-      if (!latestWeight || latestWeight.weight_kg !== Number(weight)) {
-        await api<Vital>('/api/vitals', { method: 'POST', body: { weight_kg: Number(weight) } });
-        vitals.reload();
-      }
+      updateUser(result.user);
+      summary.reload();
       setSaved(true);
     } catch (reason) {
       if (reason instanceof ApiError && reason.code === 'bmi_too_high') {
@@ -135,7 +133,7 @@ export function PatientAssessment() {
             سجّل القياسات والأمراض المزمنة ليعتمد عليها الأخصائي في بناء خطتك، وسيظهر تقييمك فورًا.
           </p>
         </div>
-        <a href="#/app/appointments" className="text-xs font-semibold text-primary hover:underline">حجز موعد المتابعة ←</a>
+        <a href="#/app/billing" className="text-xs font-semibold text-primary hover:underline">باقات المتابعة ←</a>
       </header>
 
       <Alert tone="amber" title="لماذا نطلب هذه القياسات؟">
@@ -262,8 +260,14 @@ export function PatientAssessment() {
               ))}
             </ul>
             <div className="mt-4 flex flex-wrap gap-2">
-              <a href="#/app/questions" className="inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 py-2 text-xs font-semibold hover:bg-muted"><MessageCircle className="size-3.5" /> اسأل الأخصائي</a>
-              <a href="#/app/plan" className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground"><ClipboardList className="size-3.5" /> خطتي</a>
+              {summary.data?.subscribed ? (
+                <>
+                  <a href="#/app/questions" className="inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 py-2 text-xs font-semibold hover:bg-muted"><MessageCircle className="size-3.5" /> اسأل الأخصائي</a>
+                  <a href="#/app/plan" className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground"><ClipboardList className="size-3.5" /> خطتي</a>
+                </>
+              ) : (
+                <a href="#/app/billing" className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground"><ClipboardList className="size-3.5" /> باقات المتابعة</a>
+              )}
             </div>
           </SectionCard>
 
@@ -274,7 +278,7 @@ export function PatientAssessment() {
 
           <div className="flex items-center justify-between rounded-2xl border border-border bg-card px-4 py-3 text-xs">
             <span className="flex items-center gap-2 text-muted-foreground"><Scale className="size-4" /> آخر وزن مسجل</span>
-            <span className="font-semibold">{(vitals.data ?? []).find((item) => item.weight_kg != null)?.weight_kg ?? '—'} كجم</span>
+            <span className="font-semibold">{summary.data?.weight_kg ?? '—'} كجم</span>
           </div>
           <a href="#/app/overview" className="flex items-center gap-2 text-xs font-semibold text-primary hover:underline"><Activity className="size-4" /> العودة إلى لوحة المتابعة <ArrowLeft className="size-3.5" /></a>
         </div>

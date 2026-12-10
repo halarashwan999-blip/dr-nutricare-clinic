@@ -28,7 +28,7 @@ export function ClinicPatients() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <a href="#/clinic/activations" className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100">
-            <BadgeCheck className="size-3.5" /> سجّلوا بانتظار الدفع
+            <BadgeCheck className="size-3.5" /> استكمال الدفع
           </a>
           <Badge tone="green">{data ? `${data.length} مريضًا` : 'جارٍ التحميل'}</Badge>
         </div>
@@ -65,7 +65,15 @@ export function ClinicPatients() {
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="text-sm font-semibold">{patient.name}</p>
-                        {patient.subscription ? <Badge tone="green">اشتراك {daysLeft(patient.subscription.ends_at)} يوم</Badge> : <Badge tone="amber">بدون اشتراك</Badge>}
+                        {patient.subscription ? (
+                          <Badge tone="green">اشتراك {daysLeft(patient.subscription.ends_at)} يوم</Badge>
+                        ) : patient.consultation_until && Date.parse(patient.consultation_until) > Date.now() ? (
+                          <Badge tone="blue">استشارة حتى {fmtDate(patient.consultation_until)}</Badge>
+                        ) : patient.consultation_until ? (
+                          <Badge tone="amber">انتهت الاستشارة</Badge>
+                        ) : (
+                          <Badge tone="amber">بدون اشتراك</Badge>
+                        )}
                       </div>
                       {patient.phone && <p className="mt-0.5 font-mono text-[11px] text-muted-foreground" dir="ltr">{patient.phone}</p>}
                       {patient.email && <p className="mt-0.5 break-all text-[11px] text-muted-foreground" dir="ltr">{patient.email}</p>}

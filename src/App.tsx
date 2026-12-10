@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
-import { SessionProvider, useSession } from '@/session';
+import { SessionProvider, useSession, usePatientAccess } from '@/session';
 import { useHashRoute, go } from '@/router';
 import { Logo } from '@/components/brand';
 import { LangSwitch } from '@/i18n';
@@ -27,6 +27,7 @@ import { ClinicPatientDetail } from '@/pages/clinic/PatientDetail';
 import { ClinicAppointments } from '@/pages/clinic/Appointments';
 import { ClinicPayments } from '@/pages/clinic/Payments';
 import { ClinicActivations } from '@/pages/clinic/Activations';
+import { ConsultationOverview, SubscriptionLock, isLockedForPatient } from '@/components/subscription-lock';
 import { InvoicePage } from '@/pages/Invoice';
 import { PlanPrintPage } from '@/pages/clinic/PlanPrint';
 import type { Role } from '@/types';
@@ -101,6 +102,16 @@ const patientPages: Record<string, () => ReactNode> = {
   '/app/profile': () => <PatientProfile />,
 };
 
+// What a patient sees on each page: a subscription opens everything, a paid first
+// consultation opens the assessment until its window ends, everything else shows the
+// reason and the way to the payment screen.
+function PatientPage({ path }: { path: string }) {
+  const { hasSubscription, hasConsultationAccess } = usePatientAccess();
+  if (path === '/app/overview') return hasSubscription ? <PatientOverview /> : <ConsultationOverview />;
+  if (isLockedForPatient(path, hasSubscription, hasConsultationAccess)) return <SubscriptionLock path={path} />;
+  return <>{patientPages[path]()}</>;
+}
+
 function Routes() {
   const raw = useHashRoute();
   const [path] = raw.split('?');
@@ -133,7 +144,7 @@ function Routes() {
   if (path in patientPages) {
     return (
       <Guard role="patient">
-        <PatientShell path={path}>{patientPages[path]()}</PatientShell>
+        <PatientShell path={path}><PatientPage path={path} /></PatientShell>
       </Guard>
     );
   }

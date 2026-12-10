@@ -33,6 +33,10 @@ const INVOICE_ISSUER = {
 // longer gives an email before paying.
 const PATIENT_EMAIL_SUFFIX = '@patient.ghizai';
 
+// A paid first consultation stays open for this many days from the moment the dietitian
+// confirms the transfer. This is the only place the length lives.
+const CONSULTATION_DAYS = Number(appEnv('CONSULTATION_DAYS') ?? 7);
+
 const fail = (code, status = 400) => { throw new AppError(code, status); };
 const isUuid = (value) => typeof value === 'string' && UUID_RE.test(value);
 
@@ -280,6 +284,54 @@ export function application({ db }) {
     return user;
   }
 
+  // The consultation window runs for CONSULTATION_DAYS from the confirmation of a paid
+  // first consultation, and ends on its own.
+  async function consultationUntil(userId) {
+    const paid = rows(await db.from('payments')
+      .select('paid_at,created_at').eq('user_id', userId)
+      .eq('kind', 'consultation').eq('status', 'paid')
+      .order('created_at', { ascending: false }).limit(1))[0] ?? null;
+    if (!paid) return null;
+    const start = Date.parse(paid.paid_at ?? paid.created_at);
+    if (Number.isNaN(start)) return null;
+    return new Date(start + CONSULTATION_DAYS * DAY_MS).toISOString();
+  }
+
+  async function patientBmi(user) {
+    if (user.role !== 'patient' || user.height_cm == null) return null;
+    const latest = rows(await db.from('vitals')
+      .select('weight_kg').eq('user_id', user.id)
+      .order('measured_at', { ascending: false }).limit(1))[0] ?? null;
+    if (latest?.weight_kg == null) return null;
+    return {
+      bmi: bmiValue(latest.weight_kg, user.height_cm),
+      eligible: !bmiOverLimit(latest.weight_kg, user.height_cm),
+    };
+  }
+
+  async function sessionPayload(user) {
+    const subs = await loadSubscriptions(user.id);
+    const measured = await patientBmi(user);
+    return {
+      user: clientUser(user),
+      subscription: subs.active,
+      consultation_until: subs.active ? null : await consultationUntil(user.id),
+      bmi: measured?.bmi ?? null,
+      bmi_eligible: measured?.eligible ?? null,
+    };
+  }
+
+  // The first consultation opens the profile and the assessment only, and only while its
+  // window is open. The diet plan, the meal log, the measurement tracking, the questions
+  // and the appointments belong to the follow-up subscription.
+  async function requireSubscribed(user) {
+    if (user.role !== 'patient') return user;
+    requireActivated(user);
+    const subs = await loadSubscriptions(user.id);
+    if (!subs.active) fail('subscription_required', 403);
+    return user;
+  }
+
   async function notifyDietitians({ type, title, body, link }) {
     const dietitians = rows(await db.from('users').select('id').eq('role', 'dietitian').limit(20));
     const now = new Date().toISOString();
@@ -312,6 +364,11 @@ export function application({ db }) {
     const name = readName(body?.name);
     const phone = readWalletPhone(body?.phone);
     const password = readPassword(body?.password);
+    // Height and weight are asked before payment: they decide whether online follow-up
+    // suits the patient, so nobody pays and is declined afterwards.
+    const heightCm = readInt(body?.height_cm, 110, 230);
+    const weightKg = readInt(body?.weight_kg, 20, 350);
+    if (heightCm == null || weightKg == null) fail('invalid_input');
     const email = `${phone}${PATIENT_EMAIL_SUFFIX}`;
 
     const limit = await consume(db, 'register', phone);
@@ -332,7 +389,7 @@ export function application({ db }) {
       condition: null,
       gender: null,
       birth_year: null,
-      height_cm: null,
+      height_cm: heightCm,
       target_weight: null,
       target_calories: null,
       conditions: [],
@@ -349,11 +406,29 @@ export function application({ db }) {
       return errorJson('registration_unconfirmed', 503);
     }
 
+    // The registration weight joins the measurement history, so the dietitian sees it and
+    // the assessment starts from it after activation.
+    rows(await db.from('vitals').insert({
+      id: crypto.randomUUID(),
+      user_id: id,
+      measured_at: new Date().toISOString(),
+      weight_kg: weightKg,
+      systolic: null,
+      diastolic: null,
+      glucose: null,
+      glucose_context: null,
+      note: 'قياس التسجيل',
+      created_at: new Date().toISOString(),
+    }).select('id'));
+
     const session = await createSession(db, id);
     return json({
-      user: clientUser(inserted[0]),
-      subscription: null,
-    }, 201, { 'set-cookie': sessionCookie(session.token, SESSION_TTL_SECONDS, isSecureRequest(request)) });
+      ...(await sessionPayload(inserted[0])),
+      bmi: bmiValue(weightKg, heightCm),
+      eligible: !bmiOverLimit(weightKg, heightCm),
+    }, 201, {
+      'set-cookie': sessionCookie(session.token, SESSION_TTL_SECONDS, isSecureRequest(request)),
+    });
   }
 
   async function register(request) {
@@ -453,9 +528,8 @@ export function application({ db }) {
     if (!ok) return errorJson('invalid_credentials', 401);
 
     const session = await createSession(db, row.id);
-    const subs = await loadSubscriptions(row.id);
     const secure = isSecureRequest(request);
-    return json({ user: clientUser(row), subscription: subs.active }, 200, {
+    return json(await sessionPayload(row), 200, {
       'set-cookie': sessionCookie(session.token, SESSION_TTL_SECONDS, secure),
     });
   }
@@ -471,8 +545,7 @@ export function application({ db }) {
 
   async function me(request) {
     const user = await requireUserRow(request);
-    const subs = await loadSubscriptions(user.id);
-    return json({ user: clientUser(user), subscription: subs.active });
+    return json(await sessionPayload(user));
   }
 
   async function updateProfile(request, user) {
@@ -652,6 +725,89 @@ export function application({ db }) {
       .eq('user_id', user.id).order('measured_at', { ascending: false }).limit(limit)));
   }
 
+  // The assessment is what the first consultation buys: the health profile and the
+  // measurements it needs, without opening the measurement tracking that belongs to the
+  // follow-up subscription. Blood pressure and glucose readings are only read back for
+  // subscribed patients.
+  async function requireConsultation(user) {
+    if (user.role !== 'patient') return user;
+    requireActivated(user);
+    const subs = await loadSubscriptions(user.id);
+    if (subs.active) return user;
+    const until = await consultationUntil(user.id);
+    if (!until || Date.parse(until) <= Date.now()) fail('consultation_expired', 403);
+    return user;
+  }
+
+  async function readAssessment(user) {
+    const readings = rows(await db.from('vitals')
+      .select('measured_at,weight_kg,systolic,diastolic,glucose,glucose_context')
+      .eq('user_id', user.id).order('measured_at', { ascending: false }).limit(60));
+    const subs = await loadSubscriptions(user.id);
+    const latestWeight = readings.find((vital) => vital.weight_kg != null) ?? null;
+    const latestBp = subs.active ? readings.find((vital) => vital.systolic != null && vital.diastolic != null) ?? null : null;
+    const latestGlucose = subs.active ? readings.find((vital) => vital.glucose != null) ?? null : null;
+    return json({
+      user: clientUser(user),
+      weight_kg: latestWeight?.weight_kg ?? null,
+      measured_at: latestWeight?.measured_at ?? null,
+      systolic: latestBp?.systolic ?? null,
+      diastolic: latestBp?.diastolic ?? null,
+      glucose: latestGlucose?.glucose ?? null,
+      glucose_context: latestGlucose?.glucose_context ?? null,
+      subscribed: Boolean(subs.active),
+    });
+  }
+
+  async function saveAssessment(request, user) {
+    const body = await readJson(request);
+    const heightCm = readInt(body?.height_cm, 110, 230);
+    const weightKg = readInt(body?.weight_kg, 20, 350);
+    if (heightCm == null || weightKg == null) fail('invalid_input');
+    if (user.role === 'patient' && bmiOverLimit(weightKg, heightCm)) {
+      return json({ error: 'bmi_too_high', bmi: bmiValue(weightKg, heightCm) }, 422);
+    }
+
+    const patch = { height_cm: heightCm };
+    const waistCm = readInt(body?.waist_cm, 40, 250);
+    const armCm = readInt(body?.arm_cm, 15, 80);
+    const gender = readGender(body?.gender);
+    if (waistCm != null) patch.waist_cm = waistCm;
+    if (armCm != null) patch.arm_cm = armCm;
+    if (gender != null) patch.gender = gender;
+    if (body?.conditions !== undefined) patch.conditions = readConditions(body.conditions);
+
+    const updated = rows(await db.from('users').update(patch).eq('id', user.id).select(USER_COLUMNS));
+    if (updated.length !== 1) fail('not_found', 404);
+
+    // The assessment weight is kept in the measurement history so the dietitian can review
+    // it and so it carries over unchanged when the patient subscribes.
+    const latest = rows(await db.from('vitals')
+      .select('weight_kg').eq('user_id', user.id)
+      .order('measured_at', { ascending: false }).limit(1));
+    if (!latest.length || latest[0].weight_kg !== weightKg) {
+      rows(await db.from('vitals').insert({
+        id: crypto.randomUUID(),
+        user_id: user.id,
+        measured_at: new Date().toISOString(),
+        weight_kg: weightKg,
+        systolic: null,
+        diastolic: null,
+        glucose: null,
+        glucose_context: null,
+        note: 'قياس التقييم',
+        created_at: new Date().toISOString(),
+      }).select('id'));
+    }
+
+    return json({
+      user: clientUser(updated[0]),
+      weight_kg: weightKg,
+      bmi: bmiValue(weightKg, heightCm),
+      message: 'تم حفظ التقييم.',
+    });
+  }
+
   async function addVital(request, user) {
     const body = await readJson(request);
     const weight = readInt(body?.weight_kg, 20, 350);
@@ -821,7 +977,13 @@ export function application({ db }) {
       .select(PAYMENT_COLUMNS)
       .eq('user_id', user.id).order('created_at', { ascending: false }).limit(50));
     const subs = await loadSubscriptions(user.id);
-    return json({ payments, subscription: subs.active, latest_subscription: subs.latest, pricing: PRICING });
+    return json({
+      payments,
+      subscription: subs.active,
+      latest_subscription: subs.latest,
+      consultation_until: subs.active ? null : await consultationUntil(user.id),
+      pricing: PRICING,
+    });
   }
 
   // A printable invoice for one confirmed payment. The number is the payment's
@@ -890,6 +1052,8 @@ export function application({ db }) {
 
   async function submitPaymentProof(request, user) {
     const body = await readJson(request);
+    const measured = await patientBmi(user);
+    if (measured && !measured.eligible) fail('bmi_too_high', 422);
     const kind = PAYMENT_KINDS.includes(body?.kind) ? body.kind : fail('invalid_input');
     const senderPhone = readWalletPhone(body?.sender_phone);
     const reference = readPaymentReference(body?.reference);
@@ -1065,6 +1229,15 @@ export function application({ db }) {
     const mealByUser = new Map();
     for (const meal of meals) if (!mealByUser.has(meal.user_id)) mealByUser.set(meal.user_id, meal);
 
+    const paidConsultations = rows(await db.from('payments')
+      .select('user_id,paid_at,created_at').eq('kind', 'consultation').eq('status', 'paid').limit(2000));
+    const consultationByUser = new Map();
+    for (const payment of paidConsultations) {
+      const until = new Date(Date.parse(payment.paid_at ?? payment.created_at) + CONSULTATION_DAYS * DAY_MS).toISOString();
+      const current = consultationByUser.get(payment.user_id);
+      if (!current || until > current) consultationByUser.set(payment.user_id, until);
+    }
+
     const result = patients
       .filter((patient) => !q
         || patient.name.toLowerCase().includes(q)
@@ -1077,6 +1250,7 @@ export function application({ db }) {
         return {
           ...clientUser(patient),
           subscription: sub && sub.status === 'active' && Date.parse(sub.ends_at) > now ? sub : null,
+          consultation_until: consultationByUser.get(patient.id) ?? null,
           latest_weight: vital?.weight_kg ?? null,
           last_vital_at: vital?.measured_at ?? null,
           last_meal_at: meal?.created_at ?? null,
@@ -1395,15 +1569,18 @@ export function application({ db }) {
       if (path === '/api/profile' && method === 'PATCH') return updateProfile(request, requireActivated(await requireUserRow(request)));
       if (path === '/api/auth/password' && method === 'POST') return changePassword(request, await requireUserRow(request));
 
-      if (path === '/api/meals' && method === 'GET') return listMeals(request, requireActivated(await requireUserRow(request)));
-      if (path === '/api/meals' && method === 'POST') return addMeal(request, requireActivated(await requireUserRow(request)));
-      const meal = path.match(/^\/api\/meals\/([0-9a-f-]{36})$/);
-      if (meal && isUuid(meal[1]) && method === 'DELETE') return deleteMeal(meal[1], requireActivated(await requireUserRow(request)));
+      if (path === '/api/assessment' && method === 'GET') return readAssessment(await requireConsultation(await requireUserRow(request)));
+      if (path === '/api/assessment' && method === 'POST') return saveAssessment(request, await requireConsultation(await requireUserRow(request)));
 
-      if (path === '/api/vitals' && method === 'GET') return listVitals(request, requireActivated(await requireUserRow(request)));
-      if (path === '/api/vitals' && method === 'POST') return addVital(request, requireActivated(await requireUserRow(request)));
+      if (path === '/api/meals' && method === 'GET') return listMeals(request, await requireSubscribed(await requireUserRow(request)));
+      if (path === '/api/meals' && method === 'POST') return addMeal(request, await requireSubscribed(await requireUserRow(request)));
+      const meal = path.match(/^\/api\/meals\/([0-9a-f-]{36})$/);
+      if (meal && isUuid(meal[1]) && method === 'DELETE') return deleteMeal(meal[1], await requireSubscribed(await requireUserRow(request)));
+
+      if (path === '/api/vitals' && method === 'GET') return listVitals(request, await requireSubscribed(await requireUserRow(request)));
+      if (path === '/api/vitals' && method === 'POST') return addVital(request, await requireSubscribed(await requireUserRow(request)));
       const vital = path.match(/^\/api\/vitals\/([0-9a-f-]{36})$/);
-      if (vital && isUuid(vital[1]) && method === 'DELETE') return deleteVital(vital[1], requireActivated(await requireUserRow(request)));
+      if (vital && isUuid(vital[1]) && method === 'DELETE') return deleteVital(vital[1], await requireSubscribed(await requireUserRow(request)));
 
       if (path === '/api/inbody' && method === 'GET') return listInbody(requireActivated(await requireUserRow(request)));
       if (path === '/api/inbody' && method === 'POST') return uploadInbody(request, requireActivated(await requireUserRow(request)));
@@ -1416,11 +1593,11 @@ export function application({ db }) {
         return deleteInbody(inbodyPath[1], requireActivated(await requireUserRow(request)));
       }
 
-      if (path === '/api/plans/current' && method === 'GET') return currentPlan(requireActivated(await requireUserRow(request)));
-      if (path === '/api/questions' && method === 'GET') return listQuestions(requireActivated(await requireUserRow(request)));
-      if (path === '/api/questions' && method === 'POST') return addQuestion(request, requireActivated(await requireUserRow(request)));
-      if (path === '/api/appointments' && method === 'GET') return listAppointments(requireActivated(await requireUserRow(request)));
-      if (path === '/api/appointments' && method === 'POST') return addAppointment(request, requireActivated(await requireUserRow(request)));
+      if (path === '/api/plans/current' && method === 'GET') return currentPlan(await requireSubscribed(await requireUserRow(request)));
+      if (path === '/api/questions' && method === 'GET') return listQuestions(await requireSubscribed(await requireUserRow(request)));
+      if (path === '/api/questions' && method === 'POST') return addQuestion(request, await requireSubscribed(await requireUserRow(request)));
+      if (path === '/api/appointments' && method === 'GET') return listAppointments(await requireSubscribed(await requireUserRow(request)));
+      if (path === '/api/appointments' && method === 'POST') return addAppointment(request, await requireSubscribed(await requireUserRow(request)));
       if (path === '/api/billing' && method === 'GET') return billing(request, await requireUserRow(request));
       const invoicePath = path.match(/^\/api\/invoices\/([0-9a-f-]{36})$/);
       if (invoicePath && isUuid(invoicePath[1]) && method === 'GET') return paymentInvoice(invoicePath[1], request);

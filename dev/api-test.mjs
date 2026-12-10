@@ -34,8 +34,9 @@ const reg = await call('/api/auth/register', {
   method: 'POST',
   body: {
     role: 'patient', name: 'منى أحمد', phone: patientPhone, password: 'StrongPass123',
-    // Health fields sent by an old client are ignored, not stored.
-    condition: 'obesity', gender: 'female', birth_year: 1988, height_cm: 165, weight_kg: 90,
+    height_cm: 165, weight_kg: 90,
+    // The rest of the health fields still wait for activation.
+    condition: 'obesity', gender: 'female', birth_year: 1988,
   },
 });
 assert(reg.status === 201 && reg.json.user.name === 'منى أحمد' && reg.cookie, 'patient registration with Arabic name');
@@ -43,12 +44,28 @@ assert(!('password_hash' in reg.json.user) && !('password_salt' in reg.json.user
 assert(/HttpOnly/i.test(reg.setCookie ?? '') && /SameSite=Lax/i.test(reg.setCookie ?? ''), 'session cookie is HttpOnly + SameSite=Lax');
 assert(reg.json.user.activated_at === null, 'new patient starts unactivated');
 assert(reg.json.user.phone === patientPhone && !('email' in reg.json.user), 'patient account is keyed by the mobile number');
-assert(reg.json.user.height_cm === null && reg.json.user.condition === null, 'registration stores no health data');
+assert(reg.json.user.height_cm === 165 && reg.json.user.condition === null && reg.json.user.gender === null, 'registration stores height and weight only');
+assert(reg.json.eligible === true && reg.json.bmi === 33.1, 'registration answers with the BMI and eligibility');
+assert(reg.json.bmi_eligible === true, 'the session reports the BMI verdict');
 const patientCookie = reg.cookie;
 const patientId = reg.json.user.id;
 
 const badJson = await fetch(base + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"email":' });
 assert(badJson.status === 400, 'invalid JSON returns 400 (not 500)');
+
+// Height and weight are required at registration, and BMI above 40 is decided before payment.
+const noMeasurements = await call('/api/auth/register', { method: 'POST', body: { role: 'patient', name: 'بلا قياس', phone: `015${suffix}`, password: 'StrongPass123' } });
+assert(noMeasurements.status === 400 && noMeasurements.json.error === 'invalid_input', 'registration without height and weight is refused');
+
+const overBmi = await call('/api/auth/register', {
+  method: 'POST',
+  body: { role: 'patient', name: 'سلمى فتحي', phone: `011${suffix}`, password: 'StrongPass123', height_cm: 160, weight_kg: 120 },
+});
+assert(overBmi.status === 201 && overBmi.json.eligible === false && overBmi.json.bmi > 40, 'BMI above 40 keeps the account and reports it instead of paying');
+const overProof = await call('/api/billing/proof', { method: 'POST', cookie: overBmi.cookie, key: crypto.randomUUID(), body: { kind: 'consultation', sender_phone: '01098765432', reference: 'vodafone-990011' } });
+assert(overProof.status === 422 && overProof.json.error === 'bmi_too_high', 'an ineligible account cannot pay');
+const overMe = await call('/api/auth/me', { cookie: overBmi.cookie });
+assert(overMe.json.bmi_eligible === false && overMe.json.user.activated_at === null, 'the ineligible session stays unactivated with its verdict');
 
 const badMobile = await call('/api/auth/register', {
   method: 'POST',
@@ -81,7 +98,7 @@ assert(pendingAppts.status === 403, 'pending patient cannot book appointments');
 const pendingBilling = await call('/api/billing', { cookie: patientCookie });
 assert(pendingBilling.status === 200 && pendingBilling.json.payments.length === 0 && pendingBilling.json.subscription === null, 'pending patient can still open billing');
 
-const dupRegister = await call('/api/auth/register', { method: 'POST', body: { role: 'patient', name: 'منى أحمد', phone: patientPhone, password: 'StrongPass123' } });
+const dupRegister = await call('/api/auth/register', { method: 'POST', body: { role: 'patient', name: 'منى أحمد', phone: patientPhone, password: 'StrongPass123', height_cm: 165, weight_kg: 90 } });
 assert(dupRegister.status === 409 && dupRegister.json.error === 'phone_taken', 'duplicate mobile number rejected');
 
 const patientAdmin = await call('/api/admin/summary', { cookie: patientCookie });
@@ -99,7 +116,7 @@ assert(docLogin.status === 200 && docLogin.json.user.role === 'dietitian', 'diet
 assert((await call('/api/auth/login', { method: 'POST', body: { identifier: doctorUsername, password: 'WrongPass123' } })).status === 401, 'wrong dietitian password rejected');
 
 const pendingReg = await call('/api/auth/register', {
-  method: 'POST', body: { role: 'patient', name: 'نور حسن', phone: pendingPhone, password: 'StrongPass123' },
+  method: 'POST', body: { role: 'patient', name: 'نور حسن', phone: pendingPhone, password: 'StrongPass123', height_cm: 170, weight_kg: 64 },
 });
 assert(pendingReg.status === 201, 'second patient registers without paying');
 const patientRows = await call('/api/admin/patients', { cookie: doctorCookie });
@@ -187,7 +204,7 @@ assert(legacySnack.status === 400, 'generic single snack slot rejected (3 meals 
 const vital = await call('/api/vitals', { method: 'POST', cookie: patientCookie, body: { weight_kg: 82, systolic: 148, diastolic: 92, glucose: 118, glucose_context: 'fasting' } });
 assert(vital.status === 201 && vital.json.weight_kg === 82, 'add vitals');
 const vitalList = await call('/api/vitals', { cookie: patientCookie });
-assert(vitalList.json.length === 1, 'list vitals');
+assert(vitalList.json.length === 2, 'list vitals (the registration weight and the new one)');
 
 // With a weight on file, a height that would put BMI above 40 is declined and not saved.
 const bmiHeight = await call('/api/profile', { method: 'PATCH', cookie: patientCookie, body: { height_cm: 110 } });
@@ -299,6 +316,71 @@ const patientAdminInbody = await call(`/api/admin/patients/${patientId}/inbody`,
 assert(patientAdminInbody.status === 403, 'patient cannot list admin inbody endpoint');
 const dietitianPhoto = await fetch(`${base}/api/inbody/${inbody.json.id}/image`, { headers: { Cookie: doctorCookie } });
 assert(dietitianPhoto.status === 200, 'dietitian can view patient inbody image');
+
+// ---- the first consultation: a week of access to the assessment only ----
+const consultPhone = `015${suffix}`;
+const consultReg = await call('/api/auth/register', {
+  method: 'POST',
+  body: { role: 'patient', name: 'هدى سامي', phone: consultPhone, password: 'StrongPass123', height_cm: 163, weight_kg: 74 },
+});
+const consultCookie = consultReg.cookie;
+const consultId = consultReg.json.user.id;
+assert(consultReg.json.consultation_until == null, 'a new registration has no consultation window yet');
+
+const consultProof = await call('/api/billing/proof', { method: 'POST', cookie: consultCookie, key: crypto.randomUUID(), body: { kind: 'consultation', sender_phone: '01098765432', reference: 'vodafone-556677' } });
+assert(consultProof.status === 201 && consultProof.json.payment.amount === 150, 'consultation proof stored at the 150 price');
+
+const assessmentBefore = await call('/api/assessment', { cookie: consultCookie });
+assert(assessmentBefore.status === 403 && assessmentBefore.json.error === 'activation_required', 'the assessment waits for activation');
+
+const consultConfirm = await call(`/api/admin/payments/${consultProof.json.payment.id}/confirm`, { method: 'POST', cookie: doctorCookie });
+assert(consultConfirm.status === 200 && consultConfirm.json.subscription === null, 'a consultation payment activates the account without a subscription');
+
+const consultMe = await call('/api/auth/me', { cookie: consultCookie });
+const consultUntil = consultMe.json.consultation_until;
+assert(consultMe.json.subscription === null && Boolean(consultUntil), 'the session reports the consultation window');
+const confirmAt = Date.parse(consultConfirm.json.payment.paid_at ?? consultConfirm.json.paid_at ?? new Date().toISOString());
+const windowDays = Number(process.env.CONSULTATION_DAYS ?? 7);
+assert(Math.abs(Date.parse(consultUntil) - (confirmAt + windowDays * 86_400_000)) < 120_000, `the window is ${windowDays} days from the confirmation`);
+
+const consultMeals = await call('/api/meals', { cookie: consultCookie });
+assert(consultMeals.status === 403 && consultMeals.json.error === 'subscription_required', 'the meal log stays closed on a consultation');
+const consultVitals = await call('/api/vitals', { cookie: consultCookie });
+assert(consultVitals.status === 403 && consultVitals.json.error === 'subscription_required', 'the measurements stay closed on a consultation');
+const consultPlan = await call('/api/plans/current', { cookie: consultCookie });
+assert(consultPlan.status === 403, 'the diet plan stays closed on a consultation');
+const consultQuestions = await call('/api/questions', { cookie: consultCookie });
+assert(consultQuestions.status === 403, 'the questions stay closed on a consultation');
+const consultBilling = await call('/api/billing', { cookie: consultCookie });
+assert(consultBilling.json.subscription === null && Boolean(consultBilling.json.consultation_until), 'the payment screen shows the consultation window');
+
+const windowOpen = Date.parse(consultUntil) > Date.now();
+const assessment = await call('/api/assessment', { cookie: consultCookie });
+if (windowOpen) {
+  assert(assessment.status === 200 && assessment.json.subscribed === false, 'the assessment opens while the consultation runs');
+  const savedAssessment = await call('/api/assessment', { method: 'POST', cookie: consultCookie, body: { weight_kg: 74, height_cm: 163, waist_cm: 88, gender: 'female', conditions: ['hypertension'] } });
+  assert(savedAssessment.status === 200 && savedAssessment.json.bmi > 20, 'the consultation assessment saves weight, height and BMI');
+  const bmiBlocked = await call('/api/assessment', { method: 'POST', cookie: consultCookie, body: { weight_kg: 130, height_cm: 163 } });
+  assert(bmiBlocked.status === 422 && bmiBlocked.json.error === 'bmi_too_high', 'the BMI limit applies to the consultation assessment too');
+  const consultRows = await call('/api/admin/patients', { cookie: doctorCookie });
+  const consultRow = consultRows.json.find((row) => row.id === consultId);
+  assert(Boolean(consultRow) && consultRow.subscription === null && Boolean(consultRow.consultation_until), 'the dietitian sees the consultation window on the patient');
+} else {
+  assert(assessment.status === 403 && assessment.json.error === 'consultation_expired', 'a closed window locks the assessment again');
+}
+
+// A subscription bought after the consultation opens the follow-up at once and keeps the assessment.
+const upgradeProof = await call('/api/billing/proof', { method: 'POST', cookie: consultCookie, key: crypto.randomUUID(), body: { kind: 'monthly', sender_phone: '01098765432', reference: 'vodafone-334455' } });
+const upgradeConfirm = await call(`/api/admin/payments/${upgradeProof.json.payment.id}/confirm`, { method: 'POST', cookie: doctorCookie });
+assert(upgradeConfirm.json.subscription?.status === 'active', 'a monthly subscription activates straight after the consultation');
+const upgradedMe = await call('/api/auth/me', { cookie: consultCookie });
+assert(upgradedMe.json.subscription !== null && upgradedMe.json.consultation_until == null, 'the subscription replaces the consultation window');
+const upgradedMeals = await call('/api/meals', { cookie: consultCookie });
+assert(upgradedMeals.status === 200, 'the follow-up opens immediately, with no waiting week');
+if (windowOpen) {
+  const kept = await call('/api/assessment', { cookie: consultCookie });
+  assert(kept.status === 200 && kept.json.weight_kg === 74 && kept.json.user.height_cm === 163, 'the assessment carries over into the subscription');
+}
 
 const missing = await call(`/api/admin/patients/${crypto.randomUUID()}`, { cookie: doctorCookie });
 assert(missing.status === 404, 'unknown patient returns 404');

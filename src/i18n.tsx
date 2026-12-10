@@ -65,7 +65,9 @@ let substringRe: RegExp | null = null;
 const substringKeys = new Map<string, string>();
 
 function buildSubstringMatcher(): RegExp {
-  const keys = Object.keys(DICT).filter((key) => key.length > 1).sort((a, b) => b.length - a.length);
+  // Only real phrases are swapped inside longer strings. Short keys such as سم or تم
+  // appear inside ordinary words (ياسمين, أسماء), so they stay exact-match only.
+  const keys = Object.keys(DICT).filter((key) => key.length >= 4).sort((a, b) => b.length - a.length);
   for (const key of keys) substringKeys.set(key, DICT[key]);
   const escaped = keys.map((key) => key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   return new RegExp(escaped.join('|'), 'g');

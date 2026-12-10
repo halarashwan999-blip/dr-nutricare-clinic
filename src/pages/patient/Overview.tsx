@@ -55,7 +55,9 @@ export function PatientOverview() {
   const planMeals = plan.data?.plan.content.meals.slice(0, 3) ?? [];
   // Registration only takes a name and a phone number, so the health profile can still be
   // empty right after activation.
-  const needsAssessment = !user.height_cm || !latestWeight;
+  // Height and weight arrive with registration, so what is missing after activation is the
+  // rest of the health picture: the condition, the waist and the arm.
+  const needsAssessment = !user.waist_cm && !(user.conditions?.length ?? 0);
 
   return (
     <div className="space-y-5">
@@ -75,7 +77,7 @@ export function PatientOverview() {
 
       {needsAssessment && (
         <Alert tone="amber" title="أكمل بياناتك الصحية">
-          سجّل الطول والوزن والحالة الصحية من صفحة <a href="#/app/assessment" className="font-semibold text-primary underline">تقييمي</a> ليبدأ الأخصائي في بناء خطتك الغذائية.
+          سجّل حالتك الصحية ومحيط الخصر والذراع من صفحة <a href="#/app/assessment" className="font-semibold text-primary underline">تقييمي</a> ليبدأ الأخصائي في بناء خطتك الغذائية.
         </Alert>
       )}
 

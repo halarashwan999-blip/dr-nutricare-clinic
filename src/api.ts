@@ -20,6 +20,8 @@ const messages: Record<string, string> = {
   payment_unconfirmed: 'لم يتم تأكيد عملية الدفع. تحقق قبل إعادة المحاولة.',
   payment_not_pending: 'هذا التحويل تمت مراجعته بالفعل.',
   activation_required: 'حسابك بانتظار التفعيل. أرسل التحويل على فودافون كاش وانتظر تأكيد الأخصائية.',
+  subscription_required: 'هذه الخدمة تُفتح مع باقة المتابعة. اختر الباقة من صفحة الاشتراك والدفع.',
+  consultation_too_soon: 'الاستشارة الأولى تمت حديثًا. يمكن إعادة الاستشارة بعد الفترة المحددة.',
   write_unconfirmed: 'لم يتم تأكيد الحفظ. أعد تحميل الصفحة للتحقق.',
   subscription_unconfirmed: 'تم الدفع لكن تعذر تفعيل الاشتراك. راجع الأخصائي.',
   registration_unconfirmed: 'تعذر تأكيد إنشاء الحساب. حاول مرة أخرى.',

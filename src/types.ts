@@ -179,6 +179,20 @@ export interface Catalog {
   plans: PlanTemplate[];
 }
 
+// What the assessment screen loads: the profile plus the one weight reading it needs.
+export interface AssessmentPayload {
+  user: User;
+  weight_kg: number | null;
+  measured_at: string | null;
+  systolic: number | null;
+  diastolic: number | null;
+  glucose: number | null;
+  glucose_context: 'fasting' | 'post_meal' | 'random' | null;
+  subscribed: boolean;
+  bmi?: number;
+  message?: string;
+}
+
 export interface AdminSummary {
   patients: number;
   pending_registrations: number;
@@ -192,6 +206,7 @@ export interface AdminSummary {
 }
 
 export interface PatientListItem extends User {
+  consultation_until?: string | null;
   subscription: Pick<Subscription, 'kind' | 'status' | 'ends_at' | 'amount'> | null;
   latest_weight: number | null;
   last_vital_at: string | null;
@@ -225,4 +240,10 @@ export interface PaymentWithPatient extends Payment {
 export interface SessionPayload {
   user: User;
   subscription: Subscription | null;
+  // The BMI from the height and weight on file, and whether online follow-up suits it.
+  bmi?: number | null;
+  bmi_eligible?: boolean | null;
+  eligible?: boolean;
+  // End of the paid first-consultation window, when there is no active subscription.
+  consultation_until?: string | null;
 }

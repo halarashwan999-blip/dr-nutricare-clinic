@@ -149,7 +149,7 @@ export function ClinicActivations() {
       )}
 
       <SectionCard
-        title="سجّلوا بانتظار الدفع"
+        title="استكمال الدفع"
         description="حسابات أُنشئت بالاسم ورقم الموبايل فقط. لا تُفتح بياناتها ولا تظهر في صفحة المرضى إلا بعد تأكيد الدفع أو تفعيلها يدويًا من هنا."
       >
         {pendingRegistrations.loading && !pendingRegistrations.data ? <LoadingBlock /> : registrations.length === 0 ? (

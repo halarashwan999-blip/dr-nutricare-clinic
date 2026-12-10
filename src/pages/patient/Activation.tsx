@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Clock, LogOut, RefreshCw, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Clock, HeartHandshake, LogOut, RefreshCw, ShieldCheck } from 'lucide-react';
 import { useSession } from '@/session';
 import { useApi } from '@/hooks';
 import { Logo } from '@/components/brand';
 import { LangSwitch } from '@/i18n';
 import { PaymentProofForm, WalletCard } from '@/components/payment-proof';
 import { Alert, Badge, LoadingBlock, SectionCard } from '@/components/ui-kit';
+import { DECLINE_COPY } from '@/decline';
 import { Button } from '@/components/ui/button';
 import { fmtDateTime, fmtMoney, PAYMENT_LABELS, PAYMENT_STATUS_LABELS } from '@/utils';
 import type { Payment, PaymentKind, PricingInfo, Subscription } from '@/types';
@@ -20,7 +21,7 @@ interface BillingResponse {
 const KIND_ORDER: PaymentKind[] = ['consultation', 'monthly', 'quarter'];
 
 export function PatientActivation() {
-  const { user, logout, refresh } = useSession();
+  const { user, logout, refresh, bmi, bmiEligible } = useSession();
   const billing = useApi<BillingResponse>('/api/billing');
   const [kind, setKind] = useState<PaymentKind>('consultation');
 
@@ -33,6 +34,37 @@ export function PatientActivation() {
   const pending = payments.find((payment) => payment.status === 'pending') ?? null;
   const rejected = payments.find((payment) => payment.status === 'rejected') ?? null;
   const pricing = billing.data?.pricing;
+
+  // BMI above 40 is decided before payment, so this account is never asked to pay.
+  if (bmiEligible === false) {
+    return (
+      <div className="min-h-dvh bg-background">
+        <header className="border-b border-border/70 bg-background/85 backdrop-blur">
+          <div className="site-bar mx-auto flex max-w-4xl items-center justify-between px-4 py-3 sm:px-6">
+            <Logo />
+            <div className="flex items-center gap-3">
+              <LangSwitch />
+              <button
+                type="button"
+                onClick={() => void logout()}
+                className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <LogOut className="size-3.5" /> خروج
+              </button>
+            </div>
+          </div>
+        </header>
+        <main className="mx-auto max-w-xl px-4 py-12 text-center sm:px-6" data-testid="activation-declined">
+          <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-amber-100 text-amber-700"><HeartHandshake className="size-7" /></span>
+          <h1 className="mt-4 text-2xl font-bold tracking-tight">{DECLINE_COPY.title}</h1>
+          <p className="mt-3 text-sm leading-8 text-muted-foreground">{DECLINE_COPY.body}</p>
+          {bmi != null && <p className="mt-3 text-sm leading-8">مؤشر كتلة الجسم المحسوب: <span className="font-bold">{bmi}</span></p>}
+          <p className="mt-3 text-sm leading-8">{DECLINE_COPY.referral}</p>
+          <p className="mt-3 text-xs leading-7 text-muted-foreground">{DECLINE_COPY.unpaidNote}</p>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-dvh bg-background">
@@ -62,7 +94,7 @@ export function PatientActivation() {
             ثم أرسلي رقم العملية هنا. تُراجع الأخصائية التحويل وتُفعّل حسابك يدويًا بعد التأكد.
           </p>
           <p className="mx-auto mt-2 max-w-xl text-xs leading-7 text-muted-foreground">
-            حسابك الآن بالاسم ورقم الموبايل فقط. بعد التفعيل تُكملين الطول والوزن والحالة الصحية من صفحة «تقييمي».
+            الطول والوزن محفوظان من التسجيل. بعد التفعيل تكمّلين باقي بياناتك الصحية (الحالة الصحية ومحيط الخصر والذراع) من صفحة «تقييمي».
           </p>
         </div>
 
