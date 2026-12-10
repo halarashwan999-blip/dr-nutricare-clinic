@@ -97,6 +97,7 @@ export function ClinicPatientDetail({ id }: { id: string }) {
   }
 
   const { patient, vitals, meals, notes, questions, appointments, payments, subscription, latest_subscription } = data;
+  const shownEmail = patient.email && !patient.email.endsWith('@patient.ghizai') ? patient.email : null;
   const conditions = patient.conditions?.length ? patient.conditions : (patient.condition ? [patient.condition] : []);
   const latestWeight = vitals.find((item) => item.weight_kg != null);
   const latestBp = vitals.find((item) => item.systolic != null && item.diastolic != null);
@@ -199,7 +200,8 @@ export function ClinicPatientDetail({ id }: { id: string }) {
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
             {patient.phone && <span dir="ltr">{patient.phone}</span>}
-            {patient.email && <span dir="ltr" className="break-all">{patient.email}</span>}
+            {/* Patients sign in with the mobile number; the email on file is a placeholder. */}
+            {shownEmail && <span dir="ltr" className="break-all">{shownEmail}</span>}
             <span>{patient.gender === 'female' ? 'أنثى' : patient.gender === 'male' ? 'ذكر' : 'النوع غير محدد'}</span>
             <span>{ageFromYear(patient.birth_year)}</span>
             <span>مسجل منذ {fmtDate(patient.created_at)}</span>
@@ -223,8 +225,8 @@ export function ClinicPatientDetail({ id }: { id: string }) {
               <a href={`https://wa.me/${patient.phone.replace(/^0/, '20')}`} target="_blank" rel="noreferrer" className="flex size-9 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100" aria-label="واتساب"><MessageCircle className="size-4" /></a>
             </>
           )}
-          {patient.email && (
-            <a href={`mailto:${patient.email}`} className="flex size-9 items-center justify-center rounded-full border border-border text-muted-foreground hover:bg-muted" aria-label="بريد"><Mail className="size-4" /></a>
+          {shownEmail && (
+            <a href={`mailto:${shownEmail}`} className="flex size-9 items-center justify-center rounded-full border border-border text-muted-foreground hover:bg-muted" aria-label="بريد"><Mail className="size-4" /></a>
           )}
         </div>
       </header>
