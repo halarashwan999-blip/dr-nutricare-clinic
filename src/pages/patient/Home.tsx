@@ -6,6 +6,7 @@ import { Alert, Badge, EmptyState, LoadingBlock, SectionCard, Spinner } from '@/
 import { Button } from '@/components/ui/button';
 import { MeasureHint, MeasureSketch } from '@/components/measure-sketch';
 import { TrendChart } from '@/components/TrendChart';
+import { downloadPlanPdf } from '@/lib/plan-pdf';
 import { InbodyUpload } from '@/components/inbody-upload';
 import { PatientQuestions } from '@/pages/patient/Questions';
 import { ACTIVITY_LEVELS, GOAL_OPTIONS } from '@/nutrition';
@@ -109,7 +110,7 @@ export function PatientHome() {
               ))}
             </div>
             {approved.notes && <p className="rounded-xl bg-muted/60 px-3 py-2 text-[12px] leading-6">{approved.notes}</p>}
-            <Button type="button" variant="outline" size="sm" className="rounded-full text-xs" onClick={() => window.print()}>طباعة الخطة</Button>
+            <PdfButton plan={approved} patientName={user.name} />
           </div>
         )}
       </SectionCard>
@@ -151,6 +152,37 @@ export function PatientHome() {
       <SectionCard title="صور InBody" description="صوّري تقرير الجهاز وارفعيه، والأخصائية تراجعه.">
         <InbodyUpload />
       </SectionCard>
+    </div>
+  );
+}
+
+// One button, one file. The PDF is built in the browser so it works on a phone with no
+// printer nearby, and the same file prints cleanly if she wants paper.
+function PdfButton({ plan, patientName }: { plan: Plan; patientName: string }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <div>
+      <Button
+        type="button"
+        size="sm"
+        className="rounded-full text-xs"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          setError(null);
+          try {
+            await downloadPlanPdf(plan, patientName);
+          } catch {
+            setError('تعذر تجهيز الملف. جرّبي تاني.');
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        {busy ? <Spinner /> : null} تنزيل PDF
+      </Button>
+      {error && <p className="mt-1 text-[11px] text-red-600">{error}</p>}
     </div>
   );
 }
@@ -251,7 +283,29 @@ function WeightTrend({ readings }: { readings: Vital[] }) {
     .slice(0, 20)
     .reverse()
     .map((item) => ({ label: fmtShort(item.measured_at), value: item.weight_kg as number }));
-  if (points.length < 2) return null;
+  // One reading cannot draw a line, so say what is missing instead of leaving a gap.
+  if (points.length < 2) {
+    return (
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-border p-3">
+        <p className="text-[11.5px] text-muted-foreground">
+          الرسم يظهر بعد قياسين وزن{points.length === 1 ? ' — عندك قياس واحد' : ''}
+        </p>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="rounded-full text-[11px]"
+          onClick={() => {
+            const field = document.getElementById('m-weight');
+            field?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            field?.focus();
+          }}
+        >
+          أضف قياس
+        </Button>
+      </div>
+    );
+  }
   return (
     <div className="mt-4 rounded-xl border border-border p-3">
       <p className="mb-2 text-xs font-bold">اتجاه الوزن</p>
