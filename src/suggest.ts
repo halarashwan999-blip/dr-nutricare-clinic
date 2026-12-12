@@ -269,6 +269,10 @@ export function isAllowed(dish: Dish, ctx: SuggestContext): boolean {
   // no refined carbohydrate unless the dish carries enough fibre with it.
   if (conditions.includes('insulin_resistance')
     && (dish.flags.includes('sugar') || (dish.flags.includes('refined') && (dishPerPortion(dish).fiber ?? 0) < 5))) return false;
+  // Arthritis follows the same table rules as the RA pattern: nothing fried, no saturated
+  // fat, and no red meat.
+  if (conditions.includes('arthritis')
+    && (dish.flags.includes('fried') || dish.flags.includes('satfat') || hasRedMeat(dish))) return false;
   return true;
 }
 

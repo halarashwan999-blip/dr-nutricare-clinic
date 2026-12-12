@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { MeasureHint, MeasureSketch } from '@/components/measure-sketch';
 import { TrendChart } from '@/components/TrendChart';
 import { WeekGrid } from '@/components/week-table';
+import { patientNote } from '@/patient-assessment';
 import { downloadPlanPdf } from '@/lib/plan-pdf';
 import { InbodyUpload } from '@/components/inbody-upload';
 import { PatientQuestions } from '@/pages/patient/Questions';
@@ -55,6 +56,17 @@ export function PatientHome() {
   const bpInfo = bpBand(latestBp?.systolic ?? null, latestBp?.diastolic ?? null);
   const glucoseInfo = glucoseBand(latestGlucose?.glucose ?? null, latestGlucose?.glucose_context ?? null);
   const waistInfo = waistBand(user.waist_cm, user.gender);
+  const note = patientNote({
+    bmi,
+    waist: user.waist_cm,
+    height: user.height_cm,
+    gender: user.gender,
+    systolic: latestBp?.systolic ?? null,
+    diastolic: latestBp?.diastolic ?? null,
+    glucose: latestGlucose?.glucose ?? null,
+    glucoseContext: latestGlucose?.glucose_context ?? null,
+    conditions: user.conditions ?? [],
+  });
   const hasBp = (user.conditions ?? []).includes('hypertension');
   const hasDiabetes = (user.conditions ?? []).includes('diabetes');
   const approved = plan.data?.reviewed ? plan.data.plan : null;
@@ -74,6 +86,7 @@ export function PatientHome() {
         latestGlucose={latestGlucose}
         bmi={bmi}
         bmiInfo={bmiInfo}
+        note={note}
         bpInfo={bpInfo}
         glucoseInfo={glucoseInfo}
         waistInfo={waistInfo}
@@ -253,7 +266,7 @@ function Row({ sketch, label, value, date, tone, badge }: {
   );
 }
 
-function MeasurementsCard({ user, readings, latestWeight, latestBp, latestGlucose, bmi, bmiInfo, bpInfo, glucoseInfo, waistInfo, hasBp, hasDiabetes, loading, vitalsError, reloadVitals, reloadUser }: {
+function MeasurementsCard({ user, readings, latestWeight, latestBp, latestGlucose, bmi, bmiInfo, note, bpInfo, glucoseInfo, waistInfo, hasBp, hasDiabetes, loading, vitalsError, reloadVitals, reloadUser }: {
   user: User;
   readings: Vital[];
   latestWeight?: Vital;
@@ -261,6 +274,7 @@ function MeasurementsCard({ user, readings, latestWeight, latestBp, latestGlucos
   latestGlucose?: Vital;
   bmi: number | null;
   bmiInfo: { label: string; tone: Tone };
+  note: { summary: string; alerts: string[] } | null;
   bpInfo: { label: string; tone: Tone };
   glucoseInfo: { label: string; tone: Tone };
   waistInfo: { label: string; tone: Tone };
@@ -275,6 +289,18 @@ function MeasurementsCard({ user, readings, latestWeight, latestBp, latestGlucos
   const goal = GOAL_OPTIONS.find((item) => item.id === user.goal);
   return (
     <SectionCard title="القياسات" description="آخر قيمة مسجلة لكل بند، ومكان القياس بالظبط.">
+      {note && (
+        <div className="mb-3 rounded-xl border border-border/70 bg-muted/40 px-3 py-2">
+          <p className="text-[12px] font-semibold">{note.summary}</p>
+          {note.alerts.length > 0 && (
+            <ul className="mt-1 space-y-0.5">
+              {note.alerts.map((line) => (
+                <li key={line} className="text-[11px] leading-5 text-muted-foreground">• {line}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
       {(!user.gender || !user.birth_year || !user.height_cm) && (
         <div className="mb-3">
           <Alert tone="amber" title="ناقصنا الجنس والسن والطول">
