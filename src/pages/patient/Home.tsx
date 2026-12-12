@@ -240,6 +240,14 @@ function MeasurementsCard({ user, readings, latestWeight, latestBp, latestGlucos
   const goal = GOAL_OPTIONS.find((item) => item.id === user.goal);
   return (
     <SectionCard title="القياسات" description="آخر قيمة مسجلة لكل بند، ومكان القياس بالظبط.">
+      {(!user.gender || !user.birth_year || !user.height_cm) && (
+        <div className="mb-3">
+          <Alert tone="amber" title="ناقصنا الجنس والسن والطول">
+            اكتبيهم مرة واحدة في بوكس «مقاسات الجسم» تحت (الجنس · سنة الميلاد · الطول)، وهيفضلوا محفوظين.
+            الأخصائية بتستخدمهم في حساب سعراتك وماكروزك.
+          </Alert>
+        </div>
+      )}
       <div className="mb-3 grid gap-2 sm:grid-cols-3">
         <MeasureHint kind="waist" />
         <MeasureHint kind="neck" />
