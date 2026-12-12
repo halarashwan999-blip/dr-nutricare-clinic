@@ -107,6 +107,7 @@ export const FOODS: Food[] = [
   { id: 'f90', ar: "زبدة فول سوداني", fdc: 172470, usda: "Peanut butter, smooth style, without salt", kcal: 598.0, protein: 22.21, carbs: 22.31, fat: 51.36, fiber: 5.0, sodium: 17.0, potassium: 558.0 },
   { id: 'f91', ar: "فول سوداني محمص", fdc: 173806, usda: "Peanuts, all types, dry-roasted, without salt", kcal: 587.0, protein: 24.35, carbs: 21.26, fat: 49.66, fiber: 8.4, sodium: 6.0, potassium: 634.0 },
   { id: 'f92', ar: "فول سوداني مملح", fdc: 174262, usda: "Peanuts, all types, dry-roasted, with salt", kcal: 587.0, protein: 24.35, carbs: 21.26, fat: 49.66, fiber: 8.4, sodium: 410.0, potassium: 634.0 },
+  { id: 'f93', ar: "لبن رايب", fdc: 170874, usda: "Milk, buttermilk, fluid, cultured, lowfat", kcal: 40.0, protein: 3.31, carbs: 4.79, fat: 1.07, fiber: 0.0, sodium: 148.0, potassium: 0.0 },
 ];
 
 export const FOOD_BY_ID: Record<string, Food> = Object.fromEntries(FOODS.map((f) => [f.id, f]));

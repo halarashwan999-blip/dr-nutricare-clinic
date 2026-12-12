@@ -6,6 +6,7 @@ import {
 import { useApi } from '@/hooks';
 import { api, errorMessage } from '@/api';
 import { assessHealth } from '@/assessment';
+import { activityAdvice } from '@/activity';
 import { Badge, EmptyState, LoadingBlock, Modal, SectionCard, Spinner, StatCard } from '@/components/ui-kit';
 import { Button } from '@/components/ui/button';
 import { Avatar } from '@/components/ui-kit';
@@ -103,6 +104,7 @@ export function ClinicPatientDetail({ id }: { id: string }) {
   const latestGlucose = vitals.find((item) => item.glucose != null);
   const bmi = bmiOf(latestWeight?.weight_kg ?? null, patient.height_cm);
   const bmiInfo = bmiBand(bmi);
+  const advice = activityAdvice(conditions);
   const assessment = assessHealth({
     weight: latestWeight?.weight_kg ?? null,
     height: patient.height_cm,
@@ -209,6 +211,16 @@ export function ClinicPatientDetail({ id }: { id: string }) {
               <span key={conditionId} className="rounded-full bg-secondary/70 px-2.5 py-0.5 text-[10px] font-medium text-secondary-foreground">{CONDITION_LABELS[conditionId]}</span>
             ))}
           </div>
+          {/* Her activity line for each condition. Dietitian only; the patient never sees it. */}
+          {advice.length > 0 && (
+            <ul className="mt-2 space-y-1">
+              {advice.map((entry) => (
+                <li key={entry.condition} className="rounded-lg bg-muted/60 px-2.5 py-1 text-[10.5px] leading-5 text-muted-foreground">
+                  <span className="font-semibold text-foreground">{CONDITION_LABELS[entry.condition]}:</span> {entry.line}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {data.plan && (

@@ -373,6 +373,19 @@ export const DISHES: Dish[] = [
     items: [{ food: 'f21', grams: 120, measure: "كوب" }, { food: 'f20', grams: 60, measure: "حبة وسط" }, { food: 'f31', grams: 100, measure: "تلات أرباع كوب" }, { food: 'f61', grams: 6, measure: "نص ملعقة كبيرة" }, { food: 'f79', grams: 0.5, measure: "رشة" }],
   },
   {
+    // Her snacks: a glass of buttermilk, and guava with banana and honey.
+    id: "laban-rayeb", name: "لبن رايب",
+    slots: ["snack"], role: 'snack',
+    patterns: ["normal", "vegetarian", "mediterranean", "dash"], flags: ["protein", "vegetarian"], pieces: null,
+    items: [{ food: 'f93', grams: 240, measure: "كوب" }],
+  },
+  {
+    id: "gawafa-mawz", name: "جوافة بالموز بالعسل",
+    slots: ["snack", "breakfast"], role: 'snack',
+    patterns: ["normal", "vegetarian", "mediterranean"], flags: ["energy", "vegetarian", "sugar"], pieces: null,
+    items: [{ food: 'f37', grams: 100, measure: "نص حبة وسط" }, { food: 'f34', grams: 60, measure: "نص حبة وسط" }, { food: 'f42', grams: 150, measure: "تلتين كوب" }, { food: 'f71', grams: 5, measure: "ملعقة صغيرة" }],
+  },
+  {
     id: "sudani", name: "فول سوداني محمص (بدون ملح)",
     slots: ["snack"], role: 'snack',
     patterns: ["normal", "vegetarian", "mediterranean", "dash"], flags: ["vegetarian", "energy"], pieces: null,
