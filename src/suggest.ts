@@ -167,6 +167,10 @@ export function itemMacros(item: SuggestionItem): Macros {
 const TAGGED: DietPattern[] = ['dash', 'mediterranean', 'vegetarian'];
 
 const RED_MEAT = new Set(['لحم مفروم', 'لحم بقري', 'لحم ضاني']);
+// Dinner is the light meal. Her own list for it: yogurt protein, fava beans, homemade
+// shawarma, liver and cheeses. So the butcher's cuts and the grilled chicken are out of
+// the evening meal; liver stays in, and so do fish, eggs, dairy and legumes.
+const DINNER_MEAT = new Set(['لحم مفروم', 'لحم بقري', 'لحم ضاني', 'صدر دجاج', 'ورك دجاج']);
 // Dairy, coffee and iron supplements block levothyroxine absorption, so the
 // thyroid pattern keeps dairy out of the meal that comes with the morning tablet.
 const DAIRY = new Set(['لبن كامل', 'لبن خالي الدسم', 'زبادي', 'زبادي يوناني', 'جبنة قريش', 'جبنة بيضاء', 'جبنة رومي']);
@@ -177,6 +181,10 @@ function hasDairy(dish: Dish): boolean {
 
 function hasRedMeat(dish: Dish): boolean {
   return dish.items.some((item) => RED_MEAT.has(FOOD_BY_ID[item.food]?.ar ?? ''));
+}
+
+function hasDinnerMeat(dish: Dish): boolean {
+  return dish.items.some((item) => DINNER_MEAT.has(FOOD_BY_ID[item.food]?.ar ?? ''));
 }
 
 // Rules for the condition patterns. They filter the same table the dietitian
@@ -221,6 +229,8 @@ export function allowedDishes(slot: MealType, ctx: SuggestContext): Dish[] {
   const kind = SLOT_KIND[slot];
   return DISHES.filter((dish) => {
     if (!dish.slots.includes(kind) || !isAllowed(dish, ctx)) return false;
+    // Her rule for the evening meal: nothing from the butcher or the poultry.
+    if (slot === 'dinner' && hasDinnerMeat(dish)) return false;
     // Thyroid: breakfast is the meal around the morning tablet, so no dairy there.
     if (ctx.pattern === 'thyroid' && slot === 'breakfast' && hasDairy(dish)) return false;
     return true;
