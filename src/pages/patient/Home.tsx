@@ -650,6 +650,7 @@ const PATIENT_CONDITIONS: { id: ConditionId; label: string }[] = [
   { id: 'diabetes', label: 'مريضة سكر' },
   { id: 'insulin_resistance', label: 'مريضة مقاومة أنسولين' },
   { id: 'hypertension', label: 'مريضة ضغط' },
+  { id: 'arthritis', label: 'التهاب مفاصل' },
 ];
 
 function ConditionsBox({ user, reload }: { user: User; reload: () => void }) {

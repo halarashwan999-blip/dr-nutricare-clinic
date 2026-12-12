@@ -13,6 +13,7 @@ export const PATIENT_TAGS = [
   { id: 'insulin_resistance', label: 'مقاومة الأنسولين' },
   { id: 'pregnant', label: 'حامل' },
   { id: 'lactating', label: 'مرضع' },
+  { id: 'arthritis', label: 'التهاب المفاصل' },
 ];
 
 export const CONDITION_IDS = [...CONDITIONS.map((item) => item.id), ...PATIENT_TAGS.map((item) => item.id)];

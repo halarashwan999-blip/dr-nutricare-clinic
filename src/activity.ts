@@ -14,6 +14,7 @@ export const ACTIVITY_ADVICE: Partial<Record<ConditionId, string>> = {
   diabetes: BASE,
   hypertension: BASE,
   heart: `${BASE} بحذر وبعد موافقة الطبيب.`,
+  arthritis: `${BASE} بحذر وبعد موافقة الطبيب.`,
 };
 
 // One line per condition, without repeating the same sentence twice.

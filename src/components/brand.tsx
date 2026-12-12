@@ -43,4 +43,5 @@ export const CONDITION_ICONS: Record<ConditionId, typeof HeartPulse> = {
   insulin_resistance: Activity,
   pregnant: HeartPulse,
   lactating: Droplets,
+  arthritis: Activity,
 };

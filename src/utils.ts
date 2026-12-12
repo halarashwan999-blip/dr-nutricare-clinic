@@ -13,6 +13,7 @@ export const CONDITION_LABELS: Record<ConditionId, string> = {
   insulin_resistance: 'مقاومة الأنسولين',
   pregnant: 'حامل',
   lactating: 'مرضع',
+  arthritis: 'التهاب المفاصل',
 };
 
 export const CHRONIC_CONDITIONS: ConditionId[] = ['hypertension', 'heart', 'diabetes', 'thyroid', 'obesity', 'underweight'];
