@@ -382,23 +382,33 @@ function Trends({ readings, error, onAdd }: { readings: Vital[]; error: string |
       </div>
     );
   }
+  // One «أضف قياس» button for the whole section, on the first card that needs it.
+  const firstEmpty = cards.findIndex((metric) => metric.points.length < 2);
   return (
     <div className="mt-4 space-y-3">
-      {cards.map((metric) => (
-        <TrendCard key={String(metric.key)} label={metric.label} unit={metric.unit} points={metric.points} onAdd={onAdd} />
+      {cards.map((metric, index) => (
+        <TrendCard
+          key={String(metric.key)}
+          label={metric.label}
+          unit={metric.unit}
+          points={metric.points}
+          onAdd={index === firstEmpty ? onAdd : undefined}
+        />
       ))}
     </div>
   );
 }
 
-function TrendCard({ label, unit, points, onAdd }: { label: string; unit: string; points: { label: string; value: number }[]; onAdd: () => void }) {
+function TrendCard({ label, unit, points, onAdd }: { label: string; unit: string; points: { label: string; value: number }[]; onAdd?: () => void }) {
   if (points.length === 0) {
     return (
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-border p-3">
         <p className="text-[11.5px] text-muted-foreground">مفيش قراءة {label.replace('اتجاه ', '')} مسجلة لسه</p>
-        <Button type="button" size="sm" variant="outline" className="rounded-full text-[11px]" onClick={onAdd}>
-          أضف قياس
-        </Button>
+        {onAdd && (
+          <Button type="button" size="sm" variant="outline" className="rounded-full text-[11px]" onClick={onAdd}>
+            أضف قياس
+          </Button>
+        )}
       </div>
     );
   }
@@ -408,9 +418,11 @@ function TrendCard({ label, unit, points, onAdd }: { label: string; unit: string
         <p className="text-[11.5px] text-muted-foreground">
           عندك قراءة واحدة ({points[0].value} {unit}) — الرسم يظهر بعد قياس تاني
         </p>
-        <Button type="button" size="sm" variant="outline" className="rounded-full text-[11px]" onClick={onAdd}>
-          أضف قياس
-        </Button>
+        {onAdd && (
+          <Button type="button" size="sm" variant="outline" className="rounded-full text-[11px]" onClick={onAdd}>
+            أضف قياس
+          </Button>
+        )}
       </div>
     );
   }
