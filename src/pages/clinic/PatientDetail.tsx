@@ -369,7 +369,7 @@ export function ClinicPatientDetail({ id }: { id: string }) {
                 {mealDays.map(([date, totals]) => (
                   <li key={date} className="flex items-center justify-between py-2 text-xs first:pt-0 last:pb-0">
                     <span>{fmtDate(date)}</span>
-                    <span className="text-muted-foreground">{totals.count} وجبة · <span className="font-semibold text-foreground">{totals.calories} سعرة</span></span>
+                    <span className="text-muted-foreground">{totals.count} وجبة{totals.calories > 0 ? <> · <span className="font-semibold text-foreground">{totals.calories} سعرة</span></> : null}</span>
                   </li>
                 ))}
               </ul>
@@ -413,54 +413,6 @@ export function ClinicPatientDetail({ id }: { id: string }) {
       </SectionCard>
 
       <InbodyGallery patientId={patient.id} />
-
-      <div className="grid gap-4 lg:grid-cols-[1.2fr_.8fr]">
-        <SectionCard title="آخر القياسات" description="الوزن والضغط والسكر">
-          {vitals.length === 0 ? <p className="text-xs text-muted-foreground">لا توجد قياسات مسجلة.</p> : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-right text-xs">
-                <thead>
-                  <tr className="border-b border-border text-[11px] text-muted-foreground">
-                    <th className="pb-2 font-medium">التاريخ</th>
-                    <th className="pb-2 font-medium">الوزن</th>
-                    <th className="pb-2 font-medium">الضغط</th>
-                    <th className="pb-2 font-medium">السكر</th>
-                    <th className="pb-2 font-medium">ملاحظة</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/60">
-                  {vitals.slice(0, 8).map((vital) => (
-                    <tr key={vital.id}>
-                      <td className="py-2 text-muted-foreground">{fmtShort(vital.measured_at)}</td>
-                      <td className="py-2">{vital.weight_kg ?? '—'}</td>
-                      <td className="py-2">{vital.systolic != null ? `${vital.systolic}/${vital.diastolic}` : '—'}</td>
-                      <td className="py-2">{vital.glucose != null ? `${vital.glucose} ${vital.glucose_context === 'fasting' ? '(صائم)' : ''}` : '—'}</td>
-                      <td className="max-w-40 truncate py-2 text-[11px] text-muted-foreground">{vital.note ?? '—'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </SectionCard>
-
-        <SectionCard title="التقييم الغذائي" description="محسوب من البيانات المسجلة">
-          <ul className="space-y-2 text-[11px] leading-6">
-            <li className="flex items-center justify-between rounded-lg bg-muted/50 px-2.5 py-1.5"><span className="text-muted-foreground">الطول</span><span className="font-semibold">{patient.height_cm ?? '—'} سم</span></li>
-            <li className="flex items-center justify-between rounded-lg bg-muted/50 px-2.5 py-1.5"><span className="text-muted-foreground">الوزن الصحي لطوله</span><span className="font-semibold">{assessment.healthyLow ?? '—'}–{assessment.healthyHigh ?? '—'} كجم</span></li>
-            <li className="flex items-center justify-between rounded-lg bg-muted/50 px-2.5 py-1.5"><span className="text-muted-foreground">الخصر/الطول</span><span className="font-semibold">{assessment.whtr ?? '—'}</span></li>
-            <li className="flex items-center justify-between rounded-lg bg-muted/50 px-2.5 py-1.5"><span className="text-muted-foreground">مريض منذ</span><span className="font-semibold">{fmtDate(patient.created_at)}</span></li>
-          </ul>
-          <div className="mt-3 flex items-start gap-2 rounded-xl border border-border bg-card px-3 py-2 text-[11px] leading-5 text-muted-foreground">
-            <ClipboardList className="mt-0.5 size-3.5 shrink-0 text-primary" />
-            راجع القياسات والوجبات قبل اعتماد الخطة. الخطة لا تظهر للمريض قبل الاعتماد.
-          </div>
-          <div className="mt-3 flex items-start gap-2 rounded-xl border border-border bg-card px-3 py-2 text-[11px] leading-5 text-muted-foreground">
-            <Droplets className="mt-0.5 size-3.5 shrink-0 text-primary" />
-            للاستفسارات: {CONTACT.email} · <span dir="ltr">{CONTACT.phone}</span>
-          </div>
-        </SectionCard>
-      </div>
 
       <Modal
         open={Boolean(meetingFor)}
