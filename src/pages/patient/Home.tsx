@@ -5,6 +5,7 @@ import { api, errorMessage } from '@/api';
 import { Alert, Badge, EmptyState, LoadingBlock, SectionCard, Spinner } from '@/components/ui-kit';
 import { Button } from '@/components/ui/button';
 import { MeasureHint, MeasureSketch } from '@/components/measure-sketch';
+import { TrendChart } from '@/components/TrendChart';
 import { InbodyUpload } from '@/components/inbody-upload';
 import { PatientQuestions } from '@/pages/patient/Questions';
 import { ACTIVITY_LEVELS, GOAL_OPTIONS } from '@/nutrition';
@@ -231,11 +232,28 @@ function MeasurementsCard({ user, readings, latestWeight, latestBp, latestGlucos
           </table>
         </div>
       )}
+      <WeightTrend readings={readings} />
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <VitalForm reload={reloadVitals} hasBp={hasBp} hasDiabetes={hasDiabetes} />
         <BodyForm user={user} reload={reloadUser} />
       </div>
     </SectionCard>
+  );
+}
+
+// Weight over time, nothing else on the chart.
+function WeightTrend({ readings }: { readings: Vital[] }) {
+  const points = [...readings]
+    .filter((item) => item.weight_kg != null)
+    .slice(0, 20)
+    .reverse()
+    .map((item) => ({ label: fmtShort(item.measured_at), value: item.weight_kg as number }));
+  if (points.length < 2) return null;
+  return (
+    <div className="mt-4 rounded-xl border border-border p-3">
+      <p className="mb-2 text-xs font-bold">اتجاه الوزن</p>
+      <TrendChart data={points} height={180} unit="كجم" color="#2f5d3a" />
+    </div>
   );
 }
 
