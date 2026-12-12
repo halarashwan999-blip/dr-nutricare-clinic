@@ -366,7 +366,13 @@ export function pieceLabel(dish: Dish, multiplier = 1): string | null {
   return `${count} ${dish.pieces.unit}`;
 }
 
-export function planLines(items: SuggestionItem[]): { text: string; grams: number }[] {
+// Her rule for salt: it never appears in the patient's lines unless she has high blood
+// pressure.
+export interface PlanLineOptions {
+  salt?: boolean;
+}
+
+export function planLines(items: SuggestionItem[], options: PlanLineOptions = {}): { text: string; grams: number }[] {
   const lines: { text: string; grams: number }[] = [];
   for (const item of items) {
     const dish = DISHES.find((entry) => entry.id === item.dishId);
@@ -380,6 +386,8 @@ export function planLines(items: SuggestionItem[]): { text: string; grams: numbe
     for (const line of itemLines(item)) {
       const grams = Math.round(line.grams);
       if (grams <= 0) continue;
+      // Salt only reaches the patient with high blood pressure.
+      if (line.foodId === 'f79' && !options.salt) continue;
       const label = line.foodId === 'f49'
         ? chickenLabel(grams)
         : formatHousehold(line.amount, line.unit);

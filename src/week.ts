@@ -46,6 +46,8 @@ export function buildWeek(targets: DayTargets, ctx: SuggestContext, options: Wee
 
   // How often a combination has already been used: the least used one wins, then the one
   // that fits the target best. That keeps a short list from repeating the same plate.
+  // Salt is written only for a patient with high blood pressure.
+  const salt = ctx.conditions.includes('hypertension');
   const used = new Map<string, number>();
   const week: WeekDay[] = [];
 
@@ -59,7 +61,7 @@ export function buildWeek(targets: DayTargets, ctx: SuggestContext, options: Wee
         .slice(1)
         .filter((candidate) => candidate !== main)
         .slice(0, alternatives)
-        .map((candidate) => ({ items: planLines(candidate.items), calories: Math.round(candidate.macros.kcal) }));
+        .map((candidate) => ({ items: planLines(candidate.items, { salt }), calories: Math.round(candidate.macros.kcal) }));
       for (const candidate of ordered.slice(1, alternatives + 1)) {
         used.set(keyOf(candidate), (used.get(keyOf(candidate)) ?? 0) + 1);
       }
@@ -68,7 +70,7 @@ export function buildWeek(targets: DayTargets, ctx: SuggestContext, options: Wee
         name: MEAL_LABELS[slot],
         time: MEAL_TIMES[slot],
         calories: Math.round(main?.macros.kcal ?? 0),
-        items: main ? planLines(main.items) : [],
+        items: main ? planLines(main.items, { salt }) : [],
         alternatives: alt,
       };
     });

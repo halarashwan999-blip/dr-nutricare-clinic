@@ -356,7 +356,7 @@ export function MealSuggestions({ targets, pattern, onPatternChange, conditions,
                         name: MEAL_LABELS[slot],
                         time: MEAL_TIMES[slot],
                         calories: Math.round(macros.kcal),
-                        items: planLines(day[slot]),
+                        items: planLines(day[slot], { salt: conditions.includes('hypertension') }),
                         macros,
                       };
                     });
