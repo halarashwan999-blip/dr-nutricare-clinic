@@ -46,6 +46,8 @@ export interface SuggestContext {
   conditions: ConditionId[];
   // When set, only dishes whose produce is in season are offered.
   season?: Season;
+  // Fried food is a Friday breakfast only; every other day it stays out.
+  allowFried?: boolean;
 }
 
 export interface DayTargets {
@@ -275,6 +277,13 @@ export function allowedDishes(slot: MealType, ctx: SuggestContext): Dish[] {
   return DISHES.filter((dish) => {
     if (!dish.slots.includes(kind) || !isAllowed(dish, ctx)) return false;
     if (ctx.season && !dishInSeason(dish, ctx.season)) return false;
+    // Breakfast is cheese, eggs, fava and taameya, with no heavy meat, and taameya only
+    // on Friday. Rumi cheese is out of the breakfast table.
+    if (slot === 'breakfast') {
+      if (hasDinnerMeat(dish)) return false;
+      if (dish.items.some((item) => item.food === 'f48')) return false;
+      if (dish.flags.includes('fried') && !ctx.allowFried) return false;
+    }
     // Her rule for the evening meal: nothing from the butcher or the poultry, except the
     // homemade shawarma she asked to keep there.
     if (slot === 'dinner' && hasDinnerMeat(dish) && !dish.name.includes('شاورما')) return false;

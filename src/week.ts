@@ -42,8 +42,17 @@ export function buildWeek(targets: DayTargets, ctx: SuggestContext, options: Wee
   const days = Math.min(WEEK_DAYS.length, Math.max(1, options.days ?? WEEK_DAYS.length));
   const alternatives = Math.max(0, Math.min(4, options.alternatives ?? 2));
 
-  const pools = {} as Record<MealType, Candidate[]>;
-  for (const slot of MEAL_ORDER) pools[slot] = suggestSlot(slot, targets, ctx, 40);
+  // Friday is the one day taameya and other fried breakfasts are allowed, so the pools are
+  // built twice: the everyday one and the Friday one.
+  const poolCache = new Map<string, Candidate[]>();
+  const poolFor = (slot: MealType, fried: boolean): Candidate[] => {
+    const key = `${slot}:${fried ? 'friday' : 'normal'}`;
+    const cached = poolCache.get(key);
+    if (cached) return cached;
+    const built = suggestSlot(slot, targets, fried ? { ...ctx, allowFried: true } : ctx, 40);
+    poolCache.set(key, built);
+    return built;
+  };
 
   // How often a combination has already been used: the least used one wins, then the one
   // that fits the target best. That keeps a short list from repeating the same plate.
@@ -53,8 +62,9 @@ export function buildWeek(targets: DayTargets, ctx: SuggestContext, options: Wee
   const week: WeekDay[] = [];
 
   for (let index = 0; index < days; index += 1) {
+    const isFriday = WEEK_DAYS[index] === 'الجمعة';
     const meals: WeekMeal[] = MEAL_ORDER.map((slot) => {
-      const pool = pools[slot];
+      const pool = poolFor(slot, isFriday);
       const ordered = [...pool].sort((a, b) => (used.get(keyOf(a)) ?? 0) - (used.get(keyOf(b)) ?? 0) || a.score - b.score);
       const main = ordered[0];
       if (main) used.set(keyOf(main), (used.get(keyOf(main)) ?? 0) + 1);
