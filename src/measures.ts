@@ -120,3 +120,13 @@ export function chickenLabel(grams: number): string {
   if (ratio <= 0.5) return 'نص صدر صغير';
   return 'تلات أرباع صدر صغير';
 }
+
+// Her spoons: a tablespoon of added fat is 10 g, so a teaspoon is 3.3 g.
+export const SPOON_OIL_GRAMS = 10;
+export const TEASPOON_OIL_GRAMS = 3.3;
+
+export function oilLabel(grams: number): string {
+  if (grams >= 9) return `${formatAmount(grams / SPOON_OIL_GRAMS)} ملعقة كبيرة`;
+  const teaspoons = Math.max(1, Math.round((grams / TEASPOON_OIL_GRAMS) * 4) / 4);
+  return `${formatAmount(teaspoons)} ملعقة صغيرة`;
+}

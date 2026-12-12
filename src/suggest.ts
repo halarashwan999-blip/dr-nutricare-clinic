@@ -2,7 +2,7 @@
 // the calorie and macro targets the calculator produced.
 import type { ConditionId, MealType } from './types';
 import { DISHES, type Dish, type DishItem, type DishSlot } from './data/dishes';
-import { chickenLabel, formatHousehold, parseMeasure } from './measures';
+import { SPOON_OIL_GRAMS, TEASPOON_OIL_GRAMS, chickenLabel, formatHousehold, oilLabel, parseMeasure } from './measures';
 import { FOOD_BY_ID } from './data/foods';
 import { type DietPattern, type Macros, addMacros } from './nutrition';
 import { MEAL_ORDER, MEAL_SHARES } from './utils';
@@ -135,10 +135,15 @@ export function itemLines(item: SuggestionItem): MealLine[] {
     .filter((ingredient) => !(item.noOil && isOilFood(ingredient.food)))
     .map((ingredient) => {
       const grams = ingredientGrams(item, ingredient);
-      // Chicken breast is counted in breasts: one small breast is 120 g.
+      // Chicken breast is counted in breasts (one small breast is 120 g), and added fat in
+      // her spoons: a tablespoon is 10 g and a teaspoon is 3.3 g.
       const household = ingredient.food === 'f49'
         ? { amount: grams / 120, unit: 'صدر دجاجة صغيرة', gramsPerUnit: 120 }
-        : parseMeasure(ingredient.measure, ingredient.grams);
+        : isOilFood(ingredient.food)
+          ? (grams >= 9
+            ? { amount: grams / SPOON_OIL_GRAMS, unit: 'ملعقة كبيرة', gramsPerUnit: SPOON_OIL_GRAMS }
+            : { amount: grams / TEASPOON_OIL_GRAMS, unit: 'ملعقة صغيرة', gramsPerUnit: TEASPOON_OIL_GRAMS })
+          : parseMeasure(ingredient.measure, ingredient.grams);
       return {
         foodId: ingredient.food,
         name: FOOD_BY_ID[ingredient.food]?.ar ?? ingredient.food,
@@ -391,7 +396,9 @@ export function planLines(items: SuggestionItem[], options: PlanLineOptions = {}
       if (line.foodId === 'f79' && !options.salt) continue;
       const label = line.foodId === 'f49'
         ? chickenLabel(grams)
-        : formatHousehold(line.amount, line.unit);
+        : isOilFood(line.foodId)
+          ? oilLabel(grams)
+          : formatHousehold(line.amount, line.unit);
       lines.push({ text: `${line.name} ${label}`, grams });
     }
   }
