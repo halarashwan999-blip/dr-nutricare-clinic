@@ -464,6 +464,10 @@ function VitalForm({ reload, hasBp, hasDiabetes }: { reload: () => void; hasBp: 
 }
 
 function BodyForm({ user, reload }: { user: User; reload: () => void }) {
+  // Her own basics, entered once: the dietitian's calculator reads them from here.
+  const [sex, setSex] = useState<'male' | 'female' | ''>(user.gender ?? '');
+  const [birthYear, setBirthYear] = useState(user.birth_year ? String(user.birth_year) : '');
+  const [height, setHeight] = useState(user.height_cm ? String(user.height_cm) : '');
   const [waist, setWaist] = useState(user.waist_cm ? String(user.waist_cm) : '');
   const [arm, setArm] = useState(user.arm_cm ? String(user.arm_cm) : '');
   const [neck, setNeck] = useState(user.neck_cm ? String(user.neck_cm) : '');
@@ -482,6 +486,9 @@ function BodyForm({ user, reload }: { user: User; reload: () => void }) {
       await api('/api/profile', {
         method: 'PATCH',
         body: {
+          ...(sex ? { gender: sex } : {}),
+          ...(birthYear ? { birth_year: Number(birthYear) } : {}),
+          ...(height ? { height_cm: Number(height) } : {}),
           waist_cm: waist ? Number(waist) : null,
           arm_cm: arm ? Number(arm) : null,
           neck_cm: neck ? Number(neck) : null,
@@ -503,7 +510,24 @@ function BodyForm({ user, reload }: { user: User; reload: () => void }) {
   return (
     <form onSubmit={submit} className="space-y-2 rounded-xl border border-border p-3">
       <p className="text-xs font-bold">مقاسات الجسم</p>
+      <p className="text-[10.5px] leading-5 text-muted-foreground">الجنس والسن والطول بيساعدوا الأخصائية تحسب سعراتك وماكروزك بدقة، فاكتبيهم مرة واحدة.</p>
       <div className="grid grid-cols-2 gap-2">
+        <div>
+          <label className="block text-[11px] text-muted-foreground" htmlFor="b-sex">الجنس</label>
+          <select id="b-sex" className="input-base" value={sex} onChange={(event) => setSex(event.target.value as 'male' | 'female' | '')}>
+            <option value="">اختاري</option>
+            <option value="female">أنثى</option>
+            <option value="male">ذكر</option>
+          </select>
+        </div>
+        <div>
+          <label className="block text-[11px] text-muted-foreground" htmlFor="b-birth">سنة الميلاد</label>
+          <input id="b-birth" className="input-base" inputMode="numeric" value={birthYear} onChange={(event) => setBirthYear(event.target.value)} placeholder="1992" />
+        </div>
+        <div>
+          <label className="block text-[11px] text-muted-foreground" htmlFor="b-height">الطول (سم)</label>
+          <input id="b-height" className="input-base" inputMode="decimal" value={height} onChange={(event) => setHeight(event.target.value)} placeholder="163" />
+        </div>
         <div>
           <label className="block text-[11px] text-muted-foreground" htmlFor="b-waist">الخصر (سم)</label>
           <input id="b-waist" className="input-base" inputMode="decimal" value={waist} onChange={(event) => setWaist(event.target.value)} placeholder="92" />
