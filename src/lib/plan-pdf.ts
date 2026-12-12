@@ -62,6 +62,38 @@ function buildBlocks(plan: Plan, patientName: string): Block[] {
     `) });
   }
 
+  // The week: one block per day, so each day keeps together on the page.
+  const week = plan.content?.week ?? [];
+  if (week.length > 0) {
+    blocks.push({ el: block(`
+      <div style="margin-top:12px">
+        <div style="font-size:19px;font-weight:700;color:#2f5d3a">الخطة الأسبوعية</div>
+        <div style="font-size:14px;color:#6d6a5e">سبعة أيام، ولكل وجبة بديل.</div>
+      </div>
+    `) });
+    for (const day of week) {
+      const rows = (day.meals ?? []).map((meal) => {
+        const items = (meal.items ?? []).map((item) => escapeHtml(item.text)).join(' · ');
+        const alts = (meal.alternatives ?? [])
+          .map((alt) => (alt.items ?? []).map((item) => escapeHtml(item.text)).join(' · '))
+          .filter(Boolean);
+        return `
+          <div style="margin-top:5px">
+            <div style="font-size:15px;font-weight:700">${escapeHtml(meal.name)}${meal.time ? `<span style="font-weight:400;color:#6d6a5e"> · ${escapeHtml(meal.time)}</span>` : ''}</div>
+            <div style="font-size:14px;color:#3d3a31">${items || '—'}</div>
+            ${alts.map((alt) => `<div style="font-size:13px;color:#6d6a5e">بديل: ${alt}</div>`).join('')}
+          </div>
+        `;
+      }).join('');
+      blocks.push({ el: block(`
+        <div style="border:1px solid #e7e1d4;border-radius:10px;padding:9px 12px;margin-top:6px">
+          <div style="font-size:17px;font-weight:700;color:#2f5d3a">${escapeHtml(day.day)}</div>
+          ${rows}
+        </div>
+      `) });
+    }
+  }
+
   const guidelines = plan.content?.guidelines ?? [];
   if (guidelines.length > 0) {
     blocks.push({ el: block(`
