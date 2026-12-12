@@ -8,7 +8,9 @@ import {
 } from './templates.mjs';
 
 const SESSION_TTL_SECONDS = Math.floor(SESSION_TTL_MS / 1000);
-const USER_COLUMNS = 'id,role,email,username,name,phone,condition,gender,birth_year,height_cm,target_weight,target_calories,waist_cm,arm_cm,conditions,activated_at,created_at';
+const USER_COLUMNS = 'id,role,email,username,name,phone,condition,gender,birth_year,height_cm,target_weight,target_calories,waist_cm,arm_cm,neck_cm,hip_cm,activity_level,goal,conditions,activated_at,created_at';
+const ACTIVITY_IDS = ['sedentary', 'light', 'moderate', 'high', 'extreme'];
+const GOAL_IDS = ['lose_quarter', 'lose_half', 'lose_three_quarter', 'maintain', 'gain_quarter', 'gain_half'];
 const PAYMENT_COLUMNS = 'id,kind,amount,method,status,reference,sender_phone,created_at,paid_at,reviewed_at,review_note';
 const MEAL_TYPES = ['breakfast', 'snack_am', 'lunch', 'snack_pm', 'dinner'];
 const APPOINTMENT_KINDS = ['consultation', 'monthly', 'plan_review'];
@@ -673,6 +675,18 @@ export function application({ db }) {
     if (body?.target_calories !== undefined) patch.target_calories = readInt(body.target_calories, 800, 5000);
     if (body?.waist_cm !== undefined) patch.waist_cm = readInt(body.waist_cm, 40, 250);
     if (body?.arm_cm !== undefined) patch.arm_cm = readInt(body.arm_cm, 15, 80);
+    if (body?.neck_cm !== undefined) patch.neck_cm = readInt(body.neck_cm, 25, 60);
+    if (body?.hip_cm !== undefined) patch.hip_cm = readInt(body.hip_cm, 50, 200);
+    if (body?.activity_level !== undefined) {
+      if (body.activity_level === null || body.activity_level === '') patch.activity_level = null;
+      else if (!ACTIVITY_IDS.includes(body.activity_level)) fail('invalid_input');
+      else patch.activity_level = body.activity_level;
+    }
+    if (body?.goal !== undefined) {
+      if (body.goal === null || body.goal === '') patch.goal = null;
+      else if (!GOAL_IDS.includes(body.goal)) fail('invalid_input');
+      else patch.goal = body.goal;
+    }
     if (body?.conditions !== undefined) {
       if (user.role !== 'patient') fail('invalid_input');
       patch.conditions = readConditions(body.conditions);
@@ -762,7 +776,7 @@ export function application({ db }) {
       log_date: body?.log_date ? readDate(body.log_date) : todayIso(),
       meal_type: MEAL_TYPES.includes(body?.meal_type) ? body.meal_type : fail('invalid_input'),
       name: readText(body?.name, 1, 100),
-      calories: readInt(body?.calories, 0, 5000, { nullable: false }),
+      calories: readInt(body?.calories, 0, 5000),
       protein: readInt(body?.protein, 0, 500),
       carbs: readInt(body?.carbs, 0, 500),
       fat: readInt(body?.fat, 0, 500),
@@ -1588,6 +1602,22 @@ export function application({ db }) {
     return json({ payment: inserted[0], subscription, activated_at: activatedAt }, 201);
   }
 
+  // What the dietitian wrote for this patient, newest first. Read-only for the patient.
+  async function patientNotes(user) {
+    return json(rows(await db.from('notes')
+      .select('id,body,created_at').eq('user_id', user.id)
+      .order('created_at', { ascending: false }).limit(100)));
+  }
+
+  // Only plans the dietitian approved, so a draft never reaches the patient.
+  async function patientPlanHistory(user) {
+    const plans = rows(await db.from('plans')
+      .select('id,title,target_calories,published_at,created_at')
+      .eq('user_id', user.id).eq('status', 'published')
+      .order('published_at', { ascending: false }).limit(50));
+    return json(plans);
+  }
+
   async function adminAppointments(request) {
     await requireDietitian(request);
     const status = new URL(request.url).searchParams.get('status');
@@ -1695,6 +1725,8 @@ export function application({ db }) {
       // The diet plan is part of the paid consultation: it stays readable even after the
       // consultation window ends. New revisions come from the dietitian, not the patient.
       if (path === '/api/plans/current' && method === 'GET') return currentPlan(requireActivated(await requireUserRow(request)));
+      if (path === '/api/plans/history' && method === 'GET') return patientPlanHistory(requireActivated(await requireUserRow(request)));
+      if (path === '/api/notes' && method === 'GET') return patientNotes(requireActivated(await requireUserRow(request)));
       if (path === '/api/questions' && method === 'GET') return listQuestions(await requireSubscribed(await requireUserRow(request)));
       if (path === '/api/questions' && method === 'POST') return addQuestion(request, await requireSubscribed(await requireUserRow(request)));
       if (path === '/api/appointments' && method === 'GET') return listAppointments(await requireSubscribed(await requireUserRow(request)));

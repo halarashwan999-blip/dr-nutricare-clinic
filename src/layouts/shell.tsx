@@ -15,16 +15,10 @@ interface NavItem {
   icon: typeof LayoutDashboard;
 }
 
+// The patient gets one page. Payment stays reachable while the account is still waiting
+// for activation, because that is the only thing she can do there.
 const patientNav: NavItem[] = [
-  { href: '/app/overview', label: 'نظرة عامة', icon: LayoutDashboard },
-  { href: '/app/meals', label: 'سجل الطعام', icon: UtensilsCrossed },
-  { href: '/app/vitals', label: 'القياسات', icon: Activity },
-  { href: '/app/assessment', label: 'تقييمي', icon: Ruler },
-  { href: '/app/plan', label: 'خطتي الغذائية', icon: ClipboardList },
-  { href: '/app/appointments', label: 'المتابعة والمواعيد', icon: CalendarClock },
-  { href: '/app/questions', label: 'استفساراتي', icon: MessageCircle },
-  { href: '/app/billing', label: 'الاشتراك والدفع', icon: CreditCard },
-  { href: '/app/profile', label: 'حسابي', icon: UserRound },
+  { href: '/app/overview', label: 'صفحتي', icon: LayoutDashboard },
 ];
 
 const clinicNav: NavItem[] = [

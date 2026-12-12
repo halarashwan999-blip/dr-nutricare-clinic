@@ -12,9 +12,7 @@ import { AuthPage } from '@/pages/Auth';
 import { ForgotPasswordPage } from '@/pages/ForgotPassword';
 import { SpecialistAuth } from '@/pages/SpecialistAuth';
 import { PatientActivation } from '@/pages/patient/Activation';
-import { PatientOverview } from '@/pages/patient/Overview';
-import { PatientMeals } from '@/pages/patient/Meals';
-import { PatientVitals } from '@/pages/patient/Vitals';
+import { PatientHome } from '@/pages/patient/Home';
 import { PatientAssessment } from '@/pages/patient/Assessment';
 import { PatientPlan } from '@/pages/patient/Plan';
 import { PatientAppointments } from '@/pages/patient/Appointments';
@@ -91,15 +89,17 @@ function NotFound() {
 }
 
 const patientPages: Record<string, () => ReactNode> = {
-  '/app/overview': () => <PatientOverview />,
-  '/app/meals': () => <PatientMeals />,
-  '/app/vitals': () => <PatientVitals />,
-  '/app/assessment': () => <PatientAssessment />,
-  '/app/plan': () => <PatientPlan />,
-  '/app/appointments': () => <PatientAppointments />,
-  '/app/questions': () => <PatientQuestions />,
+  // One page for the patient: her numbers, the approved plan, the notes, and the way
+  // to reach the dietitian. The old paths stay mapped here so bookmarks keep working.
+  '/app/overview': () => <PatientHome />,
+  '/app/meals': () => <PatientHome />,
+  '/app/vitals': () => <PatientHome />,
+  '/app/assessment': () => <PatientHome />,
+  '/app/plan': () => <PatientHome />,
+  '/app/appointments': () => <PatientHome />,
+  '/app/questions': () => <PatientHome />,
+  '/app/profile': () => <PatientHome />,
   '/app/billing': () => <PatientBilling />,
-  '/app/profile': () => <PatientProfile />,
 };
 
 // What a patient sees on each page: a subscription opens everything, a paid first
@@ -107,7 +107,7 @@ const patientPages: Record<string, () => ReactNode> = {
 // reason and the way to the payment screen.
 function PatientPage({ path }: { path: string }) {
   const { hasSubscription, hasConsultationAccess } = usePatientAccess();
-  if (path === '/app/overview') return hasSubscription ? <PatientOverview /> : <ConsultationOverview />;
+  if (path === '/app/overview') return hasSubscription ? <PatientHome /> : <ConsultationOverview />;
   if (isLockedForPatient(path, hasSubscription, hasConsultationAccess)) return <SubscriptionLock path={path} />;
   return <>{patientPages[path]()}</>;
 }

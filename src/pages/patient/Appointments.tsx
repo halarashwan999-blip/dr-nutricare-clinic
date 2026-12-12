@@ -15,7 +15,7 @@ const STATUS_TONE: Record<string, 'green' | 'amber' | 'red' | 'slate'> = {
   cancelled: 'red',
 };
 
-export function PatientAppointments() {
+export function PatientAppointments({ embedded = false }: { embedded?: boolean } = {}) {
   const { subscription } = useSession();
   const { data, error, loading, reload } = useApi<Appointment[]>('/api/appointments');
 
@@ -62,10 +62,10 @@ export function PatientAppointments() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className={embedded ? 'space-y-4 rounded-2xl border border-border bg-card px-4 py-4' : 'space-y-5'}>
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">المتابعة والمواعيد</h1>
+          {embedded ? <h2 className="text-[15px] font-bold">متابعة أونلاين</h2> : <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">المتابعة والمواعيد</h1>}
           <p className="mt-1 text-xs text-muted-foreground sm:text-sm">احجز موعدك، وتابع رابط الجلسة الإلكترونية هنا بعد التأكيد.</p>
         </div>
         <Badge tone="green"><Video className="size-3.5" /> متابعة إلكترونية فقط</Badge>

@@ -127,7 +127,7 @@ export function ClinicPatientDetail({ id }: { id: string }) {
   const days = new Map<string, { calories: number; count: number }>();
   for (const meal of meals) {
     const entry = days.get(meal.log_date) ?? { calories: 0, count: 0 };
-    entry.calories += meal.calories;
+    entry.calories += meal.calories ?? 0;
     entry.count += 1;
     days.set(meal.log_date, entry);
   }

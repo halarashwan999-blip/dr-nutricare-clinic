@@ -36,7 +36,7 @@ export function PatientMeals() {
   const weekDays = Array.from({ length: 7 }, (_, index) => shiftDate(date, index - 6));
   const weeklyPoints = weekDays.map((day) => ({
     label: fmtShort(`${day}T00:00:00`),
-    value: (weekly.data ?? []).filter((meal) => meal.log_date === day).reduce((acc, meal) => acc + meal.calories, 0),
+    value: (weekly.data ?? []).filter((meal) => meal.log_date === day).reduce((acc, meal) => acc + (meal.calories ?? 0), 0),
   }));
 
   function slotCalories(type: MealType) {

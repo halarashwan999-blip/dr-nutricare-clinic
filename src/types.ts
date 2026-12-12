@@ -20,6 +20,10 @@ export interface User {
   target_calories: number | null;
   waist_cm: number | null;
   arm_cm: number | null;
+  neck_cm: number | null;
+  hip_cm: number | null;
+  activity_level: string | null;
+  goal: string | null;
   conditions: ConditionId[];
   activated_at: string | null;
   created_at: string;
@@ -66,7 +70,7 @@ export interface Meal {
   log_date: string;
   meal_type: MealType;
   name: string;
-  calories: number;
+  calories: number | null;
   protein: number | null;
   carbs: number | null;
   fat: number | null;

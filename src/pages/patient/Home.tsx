@@ -1,0 +1,452 @@
+import { useState, type FormEvent } from 'react';
+import { useSession } from '@/session';
+import { useApi } from '@/hooks';
+import { api, errorMessage } from '@/api';
+import { Alert, Badge, EmptyState, LoadingBlock, SectionCard, Spinner } from '@/components/ui-kit';
+import { Button } from '@/components/ui/button';
+import { MeasureHint, MeasureSketch } from '@/components/measure-sketch';
+import { InbodyUpload } from '@/components/inbody-upload';
+import { PatientQuestions } from '@/pages/patient/Questions';
+import { ACTIVITY_LEVELS, GOAL_OPTIONS } from '@/nutrition';
+import {
+  MEAL_LABELS, MEAL_ORDER, bmiBand, bmiOf, bpBand, fmtDate, fmtShort, glucoseBand, todayInput, waistBand,
+} from '@/utils';
+import type { Meal, Plan, User, Vital } from '@/types';
+
+type Tone = 'green' | 'amber' | 'red' | 'slate';
+
+interface PlanResponse {
+  plan: Plan | null;
+  source: 'assigned' | 'template';
+  reviewed: boolean;
+}
+
+interface Note { id: string; body: string; created_at: string }
+interface PlanRow { id: string; title: string; target_calories: number | null; published_at: string | null; created_at: string }
+
+// The patient's whole app: the numbers she records, what the dietitian wrote, the
+// approved plan and the way to reach her. Everything else lives on the dietitian side.
+export function PatientHome() {
+  const { user, refresh } = useSession();
+  const vitals = useApi<Vital[]>('/api/vitals?limit=60');
+  const plan = useApi<PlanResponse>('/api/plans/current');
+  const notes = useApi<Note[]>('/api/notes');
+  const history = useApi<PlanRow[]>('/api/plans/history');
+  const meals = useApi<Meal[]>('/api/meals?date=' + todayInput());
+
+  if (!user) return null;
+  const readings = vitals.data ?? [];
+  const latestWeight = readings.find((item) => item.weight_kg != null);
+  const latestBp = readings.find((item) => item.systolic != null && item.diastolic != null);
+  const latestGlucose = readings.find((item) => item.glucose != null);
+  const bmi = bmiOf(latestWeight?.weight_kg, user.height_cm);
+  const bmiInfo = bmiBand(bmi);
+  const bpInfo = bpBand(latestBp?.systolic ?? null, latestBp?.diastolic ?? null);
+  const glucoseInfo = glucoseBand(latestGlucose?.glucose ?? null, latestGlucose?.glucose_context ?? null);
+  const waistInfo = waistBand(user.waist_cm, user.gender);
+  const hasBp = (user.conditions ?? []).includes('hypertension');
+  const hasDiabetes = (user.conditions ?? []).includes('diabetes');
+  const approved = plan.data?.reviewed ? plan.data.plan : null;
+
+  return (
+    <div className="space-y-5">
+      <header>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">أهلًا {user.name.split(' ')[0]}</h1>
+        <p className="mt-1 text-xs text-muted-foreground sm:text-sm">قياساتك، وخطتك المعتمدة، وملاحظات الأخصائية في مكان واحد.</p>
+      </header>
+
+      <MeasurementsCard
+        user={user}
+        readings={readings}
+        latestWeight={latestWeight}
+        latestBp={latestBp}
+        latestGlucose={latestGlucose}
+        bmi={bmi}
+        bmiInfo={bmiInfo}
+        bpInfo={bpInfo}
+        glucoseInfo={glucoseInfo}
+        waistInfo={waistInfo}
+        hasBp={hasBp}
+        hasDiabetes={hasDiabetes}
+        loading={vitals.loading}
+        reloadVitals={vitals.reload}
+        reloadUser={refresh}
+      />
+
+      <FoodLogCard meals={meals.data ?? []} loading={meals.loading} reload={meals.reload} />
+
+      <SectionCard title="خطتي الغذائية المعتمدة" description={approved?.published_at ? `اعتمدتها الأخصائية في ${fmtDate(approved.published_at)}` : 'خطتك تظهر هنا بعد ما الأخصائية تعتمدها.'}>
+        {plan.loading && !plan.data ? <LoadingBlock /> : !approved ? (
+          <EmptyState
+            icon={<span className="text-base">📋</span>}
+            title="لسه مفيش خطة معتمدة"
+            description="بنجهز خطتك على قياس حالتك، وأول ما تتعتمد هتلاقيها هنا."
+          />
+        ) : (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="rounded-2xl bg-primary px-5 py-3 text-center text-primary-foreground">
+                <p className="text-2xl font-bold">{approved.target_calories ?? '—'}</p>
+                <p className="text-[10px] opacity-85">سعرة يوميًا</p>
+              </div>
+              <div>
+                <p className="text-sm font-bold">{approved.title}</p>
+                <p className="text-[11px] text-muted-foreground">المقادير بالمقاييس البيتية.</p>
+              </div>
+            </div>
+            <div className="divide-y divide-border">
+              {(approved.content?.meals ?? []).map((meal, index) => (
+                <div key={`${meal.name}-${index}`} className="py-2.5">
+                  <p className="text-xs font-bold">{meal.name}{meal.time ? <span className="font-normal text-muted-foreground"> · {meal.time}</span> : null}</p>
+                  <ul className="mt-1 space-y-1">
+                    {(meal.items ?? []).map((item, itemIndex) => (
+                      <li key={itemIndex} className="text-[12.5px] leading-6 text-muted-foreground">{item.text}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+            {approved.notes && <p className="rounded-xl bg-muted/60 px-3 py-2 text-[12px] leading-6">{approved.notes}</p>}
+            <Button type="button" variant="outline" size="sm" className="rounded-full text-xs" onClick={() => window.print()}>طباعة الخطة</Button>
+          </div>
+        )}
+      </SectionCard>
+
+      <SectionCard title="ملاحظات الأخصائية" description="اللي بيتكتب هنا من الأخصائية.">
+        {notes.loading && !notes.data ? <LoadingBlock /> : (notes.data ?? []).length === 0 ? (
+          <EmptyState title="مفيش ملاحظات لسه" description="أول ما الأخصائية تكتب ملاحظة هتلاقيها هنا." />
+        ) : (
+          <ul className="space-y-3">
+            {(notes.data ?? []).map((note) => (
+              <li key={note.id} className="border-r-[3px] border-primary/30 pr-3">
+                <p className="text-[13px] leading-6">{note.body}</p>
+                <p className="mt-1 text-[10.5px] text-muted-foreground">{fmtDate(note.created_at)}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </SectionCard>
+
+      <SectionCard title="سجل الخطط" description="الخطط المعتمدة اللي مشيتي عليها، الأحدث الأول.">
+        {history.loading && !history.data ? <LoadingBlock /> : (history.data ?? []).length === 0 ? (
+          <EmptyState title="مفيش خطط قديمة" description="هنا هتلاقي كل خطة معتمدة بالتاريخ." />
+        ) : (
+          <ul className="divide-y divide-border">
+            {(history.data ?? []).map((row) => (
+              <li key={row.id} className="flex items-center justify-between py-2.5 text-[12.5px]">
+                <span>{row.title}</span>
+                <span className="text-[10.5px] text-muted-foreground">{fmtDate(row.published_at ?? row.created_at)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </SectionCard>
+
+      <PatientQuestions embedded />
+
+      <SectionCard title="صور InBody" description="صوّري تقرير الجهاز وارفعيه، والأخصائية تراجعه.">
+        <InbodyUpload />
+      </SectionCard>
+    </div>
+  );
+}
+
+function Row({ sketch, label, value, date, tone, badge }: {
+  sketch?: 'waist' | 'neck' | 'hip' | 'arm';
+  label: string;
+  value: string;
+  date?: string | null;
+  tone?: Tone;
+  badge?: string;
+}) {
+  return (
+    <tr>
+      <td className="py-2">
+        <div className="flex items-center gap-2">
+          {sketch && <MeasureSketch kind={sketch} />}
+          <span className="text-[12.5px] font-medium">{label}</span>
+        </div>
+      </td>
+      <td className="py-2 text-[12.5px] font-bold">{value}</td>
+      <td className="py-2 text-[11px] text-muted-foreground">{date ?? '—'}</td>
+      <td className="py-2">{badge ? <Badge tone={tone ?? 'slate'}>{badge}</Badge> : <span className="text-[11px] text-muted-foreground">—</span>}</td>
+    </tr>
+  );
+}
+
+function MeasurementsCard({ user, readings, latestWeight, latestBp, latestGlucose, bmi, bmiInfo, bpInfo, glucoseInfo, waistInfo, hasBp, hasDiabetes, loading, reloadVitals, reloadUser }: {
+  user: User;
+  readings: Vital[];
+  latestWeight?: Vital;
+  latestBp?: Vital;
+  latestGlucose?: Vital;
+  bmi: number | null;
+  bmiInfo: { label: string; tone: Tone };
+  bpInfo: { label: string; tone: Tone };
+  glucoseInfo: { label: string; tone: Tone };
+  waistInfo: { label: string; tone: Tone };
+  hasBp: boolean;
+  hasDiabetes: boolean;
+  loading: boolean;
+  reloadVitals: () => void;
+  reloadUser: () => void;
+}) {
+  const activity = ACTIVITY_LEVELS.find((item) => item.id === user.activity_level);
+  const goal = GOAL_OPTIONS.find((item) => item.id === user.goal);
+  return (
+    <SectionCard title="القياسات" description="آخر قيمة مسجلة لكل بند، ومكان القياس بالظبط.">
+      <div className="mb-3 grid gap-2 sm:grid-cols-3">
+        <MeasureHint kind="waist" />
+        <MeasureHint kind="neck" />
+        <MeasureHint kind="arm" />
+      </div>
+      {loading && readings.length === 0 ? <LoadingBlock /> : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[520px] border-collapse text-right">
+            <thead>
+              <tr className="border-b border-border text-[11px] text-muted-foreground">
+                <th className="py-2 font-medium">القياس</th>
+                <th className="py-2 font-medium">آخر قيمة</th>
+                <th className="py-2 font-medium">التاريخ</th>
+                <th className="py-2 font-medium">الحالة</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              <Row sketch="waist" label="محيط الخصر" value={user.waist_cm ? `${user.waist_cm} سم` : '—'} tone={waistInfo.tone} badge={user.waist_cm ? waistInfo.label : undefined} />
+              <Row sketch="neck" label="محيط الرقبة" value={user.neck_cm ? `${user.neck_cm} سم` : '—'} />
+              <Row sketch="hip" label="محيط الأرداف" value={user.hip_cm ? `${user.hip_cm} سم` : '—'} />
+              <Row label="الوزن" value={latestWeight?.weight_kg ? `${latestWeight.weight_kg} كجم` : '—'} date={latestWeight ? fmtShort(latestWeight.measured_at) : null} />
+              <Row label="مؤشر كتلة الجسم" value={bmi != null ? String(bmi) : '—'} tone={bmiInfo.tone} badge={bmi != null ? bmiInfo.label : undefined} />
+              <Row sketch="arm" label="محيط الذراع" value={user.arm_cm ? `${user.arm_cm} سم` : '—'} />
+              {hasBp && (
+                <Row label="الضغط" value={latestBp ? `${latestBp.systolic} / ${latestBp.diastolic}` : '—'} date={latestBp ? fmtShort(latestBp.measured_at) : null} tone={bpInfo.tone} badge={latestBp ? bpInfo.label : undefined} />
+              )}
+              {hasDiabetes && (
+                <Row label="آخر قراءة سكر" value={latestGlucose ? `${latestGlucose.glucose} مجم/دل` : '—'} date={latestGlucose ? fmtShort(latestGlucose.measured_at) : null} tone={glucoseInfo.tone} badge={latestGlucose ? glucoseInfo.label : undefined} />
+              )}
+              <Row label="مستوى النشاط" value={activity?.label ?? '—'} />
+              <Row label="الهدف" value={goal?.label ?? '—'} />
+              <Row label="الوزن المستهدف" value={user.target_weight ? `${user.target_weight} كجم` : '—'} />
+            </tbody>
+          </table>
+        </div>
+      )}
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <VitalForm reload={reloadVitals} hasBp={hasBp} hasDiabetes={hasDiabetes} />
+        <BodyForm user={user} reload={reloadUser} />
+      </div>
+    </SectionCard>
+  );
+}
+
+function VitalForm({ reload, hasBp, hasDiabetes }: { reload: () => void; hasBp: boolean; hasDiabetes: boolean }) {
+  const [weight, setWeight] = useState('');
+  const [systolic, setSystolic] = useState('');
+  const [diastolic, setDiastolic] = useState('');
+  const [glucose, setGlucose] = useState('');
+  const [context, setContext] = useState<'fasting' | 'post_meal' | 'random'>('fasting');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setError(null); setNotice(null);
+    if (!weight && !systolic && !glucose) { setError('سجّلي قياس واحد على الأقل.'); return; }
+    if ((systolic && !diastolic) || (!systolic && diastolic)) { setError('الضغط يحتاج الرقمين معًا.'); return; }
+    setBusy(true);
+    try {
+      await api('/api/vitals', {
+        method: 'POST',
+        body: {
+          weight_kg: weight ? Number(weight) : null,
+          systolic: systolic ? Number(systolic) : null,
+          diastolic: diastolic ? Number(diastolic) : null,
+          glucose: glucose ? Number(glucose) : null,
+          glucose_context: glucose ? context : null,
+        },
+      });
+      setWeight(''); setSystolic(''); setDiastolic(''); setGlucose('');
+      setNotice('اتسجل.');
+      reload();
+    } catch (reason) {
+      setError(errorMessage(reason));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-2 rounded-xl border border-border p-3">
+      <p className="text-xs font-bold">سجّلي قياس جديد</p>
+      <label className="block text-[11px] text-muted-foreground" htmlFor="m-weight">الوزن (كجم)</label>
+      <input id="m-weight" className="input-base" inputMode="decimal" value={weight} onChange={(event) => setWeight(event.target.value)} placeholder="70" />
+      {hasBp && (
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <label className="block text-[11px] text-muted-foreground" htmlFor="m-sys">الضغط الانقباضي</label>
+            <input id="m-sys" className="input-base" inputMode="numeric" value={systolic} onChange={(event) => setSystolic(event.target.value)} placeholder="120" />
+          </div>
+          <div>
+            <label className="block text-[11px] text-muted-foreground" htmlFor="m-dia">الانبساطي</label>
+            <input id="m-dia" className="input-base" inputMode="numeric" value={diastolic} onChange={(event) => setDiastolic(event.target.value)} placeholder="80" />
+          </div>
+        </div>
+      )}
+      {hasDiabetes && (
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <label className="block text-[11px] text-muted-foreground" htmlFor="m-glu">السكر (مجم/دل)</label>
+            <input id="m-glu" className="input-base" inputMode="numeric" value={glucose} onChange={(event) => setGlucose(event.target.value)} placeholder="96" />
+          </div>
+          <div>
+            <label className="block text-[11px] text-muted-foreground" htmlFor="m-ctx">وقت القياس</label>
+            <select id="m-ctx" className="input-base" value={context} onChange={(event) => setContext(event.target.value as 'fasting' | 'post_meal' | 'random')}>
+              <option value="fasting">صائم</option>
+              <option value="post_meal">بعد الأكل</option>
+              <option value="random">عشوائي</option>
+            </select>
+          </div>
+        </div>
+      )}
+      {error && <Alert tone="red">{error}</Alert>}
+      {notice && <p className="text-[11px] text-primary">{notice}</p>}
+      <Button type="submit" size="sm" className="rounded-full" disabled={busy}>{busy ? <Spinner /> : 'حفظ القياس'}</Button>
+    </form>
+  );
+}
+
+function BodyForm({ user, reload }: { user: User; reload: () => void }) {
+  const [waist, setWaist] = useState(user.waist_cm ? String(user.waist_cm) : '');
+  const [arm, setArm] = useState(user.arm_cm ? String(user.arm_cm) : '');
+  const [neck, setNeck] = useState(user.neck_cm ? String(user.neck_cm) : '');
+  const [hip, setHip] = useState(user.hip_cm ? String(user.hip_cm) : '');
+  const [activity, setActivity] = useState(user.activity_level ?? '');
+  const [goal, setGoal] = useState(user.goal ?? '');
+  const [target, setTarget] = useState(user.target_weight ? String(user.target_weight) : '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setError(null); setNotice(null); setBusy(true);
+    try {
+      await api('/api/profile', {
+        method: 'PATCH',
+        body: {
+          waist_cm: waist ? Number(waist) : null,
+          arm_cm: arm ? Number(arm) : null,
+          neck_cm: neck ? Number(neck) : null,
+          hip_cm: hip ? Number(hip) : null,
+          activity_level: activity || null,
+          goal: goal || null,
+          target_weight: target ? Number(target) : null,
+        },
+      });
+      setNotice('اتحفظت.');
+      reload();
+    } catch (reason) {
+      setError(errorMessage(reason));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-2 rounded-xl border border-border p-3">
+      <p className="text-xs font-bold">مقاسات الجسم</p>
+      <div className="grid grid-cols-2 gap-2">
+        <div>
+          <label className="block text-[11px] text-muted-foreground" htmlFor="b-waist">الخصر (سم)</label>
+          <input id="b-waist" className="input-base" inputMode="decimal" value={waist} onChange={(event) => setWaist(event.target.value)} placeholder="92" />
+        </div>
+        <div>
+          <label className="block text-[11px] text-muted-foreground" htmlFor="b-arm">الذراع (سم)</label>
+          <input id="b-arm" className="input-base" inputMode="decimal" value={arm} onChange={(event) => setArm(event.target.value)} placeholder="28" />
+        </div>
+        <div>
+          <label className="block text-[11px] text-muted-foreground" htmlFor="b-neck">الرقبة (سم)</label>
+          <input id="b-neck" className="input-base" inputMode="decimal" value={neck} onChange={(event) => setNeck(event.target.value)} placeholder="34" />
+        </div>
+        <div>
+          <label className="block text-[11px] text-muted-foreground" htmlFor="b-hip">الأرداف (سم)</label>
+          <input id="b-hip" className="input-base" inputMode="decimal" value={hip} onChange={(event) => setHip(event.target.value)} placeholder="102" />
+        </div>
+        <div>
+          <label className="block text-[11px] text-muted-foreground" htmlFor="b-act">مستوى النشاط</label>
+          <select id="b-act" className="input-base" value={activity} onChange={(event) => setActivity(event.target.value)}>
+            <option value="">اختاري</option>
+            {ACTIVITY_LEVELS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+          </select>
+        </div>
+        <div>
+          <label className="block text-[11px] text-muted-foreground" htmlFor="b-goal">الهدف</label>
+          <select id="b-goal" className="input-base" value={goal} onChange={(event) => setGoal(event.target.value)}>
+            <option value="">اختاري</option>
+            {GOAL_OPTIONS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+          </select>
+        </div>
+        <div>
+          <label className="block text-[11px] text-muted-foreground" htmlFor="b-target">الوزن المستهدف (كجم)</label>
+          <input id="b-target" className="input-base" inputMode="decimal" value={target} onChange={(event) => setTarget(event.target.value)} placeholder="65" />
+        </div>
+      </div>
+      {error && <Alert tone="red">{error}</Alert>}
+      {notice && <p className="text-[11px] text-primary">{notice}</p>}
+      <Button type="submit" size="sm" variant="outline" className="rounded-full" disabled={busy}>{busy ? <Spinner /> : 'حفظ المقاسات'}</Button>
+    </form>
+  );
+}
+
+function FoodLogCard({ meals, loading, reload }: { meals: Meal[]; loading: boolean; reload: () => void }) {
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function save(type: string) {
+    const text = (drafts[type] ?? '').trim();
+    if (!text) return;
+    setBusy(type); setError(null);
+    try {
+      await api('/api/meals', { method: 'POST', body: { meal_type: type, name: text } });
+      setDrafts((prev) => ({ ...prev, [type]: '' }));
+      reload();
+    } catch (reason) {
+      setError(errorMessage(reason));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <SectionCard title="سجل الأكل" description="اكتبي أكلت إيه زي ما هو — من غير أي أرقام. الحساب عند الأخصائية.">
+      {loading && meals.length === 0 ? <LoadingBlock /> : null}
+      <div className="space-y-2">
+        {MEAL_ORDER.map((type) => {
+          const logged = meals.filter((meal) => meal.meal_type === type);
+          return (
+            <div key={type} className="grid gap-2 sm:grid-cols-[92px_1fr_86px] sm:items-center">
+              <p className="text-[12.5px] font-bold">{MEAL_LABELS[type]}</p>
+              <div>
+                {logged.map((meal) => (
+                  <p key={meal.id} className="rounded-lg bg-muted/60 px-2.5 py-1.5 text-[12px]">{meal.name}</p>
+                ))}
+                <input
+                  className="input-base mt-1"
+                  value={drafts[type] ?? ''}
+                  onChange={(event) => setDrafts((prev) => ({ ...prev, [type]: event.target.value }))}
+                  placeholder={logged.length ? 'أضيفي حاجة كمان…' : 'اكتبي أكلت إيه…'}
+                />
+              </div>
+              <Button type="button" size="sm" variant="outline" className="rounded-full text-[11px]" disabled={busy === type || !(drafts[type] ?? '').trim()} onClick={() => void save(type)}>
+                {busy === type ? <Spinner /> : 'حفظ'}
+              </Button>
+            </div>
+          );
+        })}
+      </div>
+      {error && <Alert tone="red">{error}</Alert>}
+    </SectionCard>
+  );
+}

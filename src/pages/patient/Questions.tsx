@@ -9,7 +9,7 @@ import { CONTACT } from '@/site';
 import { fmtDate, fmtDateTime } from '@/utils';
 import type { Question } from '@/types';
 
-export function PatientQuestions() {
+export function PatientQuestions({ embedded = false }: { embedded?: boolean } = {}) {
   const { user } = useSession();
   const { data, error, loading, reload } = useApi<Question[]>('/api/questions');
   const [body, setBody] = useState('');
@@ -41,10 +41,10 @@ export function PatientQuestions() {
   const open = list.filter((item) => !item.answer);
 
   return (
-    <div className="space-y-5">
+    <div className={embedded ? 'space-y-4 rounded-2xl border border-border bg-card px-4 py-4' : 'space-y-5'}>
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">استفساراتي للأخصائي</h1>
+          {embedded ? <h2 className="text-[15px] font-bold">استفساراتي</h2> : <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">استفساراتي للأخصائي</h1>}
           <p className="mt-1 text-xs text-muted-foreground sm:text-sm">اكتب ما تريد من الأخصائي — أسئلة عن الخطة، الأكل، القياسات أو الأدوية.</p>
         </div>
         <Badge tone={open.length ? 'amber' : 'green'}>{open.length ? `${open.length} بانتظار الرد` : 'كل الأسئلة مجابة'}</Badge>
