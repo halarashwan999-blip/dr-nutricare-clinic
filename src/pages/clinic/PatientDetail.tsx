@@ -17,7 +17,6 @@ import {
   PAYMENT_LABELS, STATUS_LABELS,
 } from '@/utils';
 import type { AppointmentStatus, InbodyReport, PatientDetail } from '@/types';
-import { CalorieCalc } from '@/components/calorie-calc';
 import { PlanManager } from './PlanManager';
 import { QuestionsPanel } from './QuestionsPanel';
 
@@ -247,27 +246,6 @@ export function ClinicPatientDetail({ id }: { id: string }) {
         />
       </div>
 
-      <CalorieCalc
-        patient={{
-          name: patient.name,
-          sex: patient.gender,
-          age: patient.birth_year ? new Date().getFullYear() - patient.birth_year : null,
-          heightCm: patient.height_cm,
-          waistCm: patient.waist_cm,
-          targetWeightKg: patient.target_weight,
-        }}
-        latestWeight={latestWeight ? { kg: latestWeight.weight_kg ?? 0, at: latestWeight.measured_at } : null}
-        onApply={async (result) => {
-          if (result.calorieTarget == null) return;
-          try {
-            await api(`/api/admin/patients/${patient.id}`, { method: 'PATCH', body: { target_calories: result.calorieTarget } });
-            reload();
-          } catch (reason) {
-            setActionError(errorMessage(reason));
-          }
-        }}
-        applyLabel="احفظي هدف السعرات في الملف"
-      />
 
       <div className="grid gap-4 lg:grid-cols-[1.25fr_.75fr]">
         <SectionCard title="اتجاه الوزن" description="آخر 14 قياسًا">
