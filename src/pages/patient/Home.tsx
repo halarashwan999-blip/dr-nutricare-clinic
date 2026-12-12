@@ -72,6 +72,7 @@ export function PatientHome() {
         hasBp={hasBp}
         hasDiabetes={hasDiabetes}
         loading={vitals.loading}
+        vitalsError={vitals.error}
         reloadVitals={vitals.reload}
         reloadUser={refresh}
       />
@@ -210,7 +211,7 @@ function Row({ sketch, label, value, date, tone, badge }: {
   );
 }
 
-function MeasurementsCard({ user, readings, latestWeight, latestBp, latestGlucose, bmi, bmiInfo, bpInfo, glucoseInfo, waistInfo, hasBp, hasDiabetes, loading, reloadVitals, reloadUser }: {
+function MeasurementsCard({ user, readings, latestWeight, latestBp, latestGlucose, bmi, bmiInfo, bpInfo, glucoseInfo, waistInfo, hasBp, hasDiabetes, loading, vitalsError, reloadVitals, reloadUser }: {
   user: User;
   readings: Vital[];
   latestWeight?: Vital;
@@ -224,6 +225,7 @@ function MeasurementsCard({ user, readings, latestWeight, latestBp, latestGlucos
   hasBp: boolean;
   hasDiabetes: boolean;
   loading: boolean;
+  vitalsError: string | null;
   reloadVitals: () => void;
   reloadUser: () => void;
 }) {
@@ -268,7 +270,7 @@ function MeasurementsCard({ user, readings, latestWeight, latestBp, latestGlucos
           </table>
         </div>
       )}
-      <WeightTrend readings={readings} onAdd={() => setShowVitals(true)} />
+      <Trends readings={readings} error={vitalsError} onAdd={() => setShowVitals(true)} />
       <ConditionsBox user={user} reload={reloadUser} />
       {showVitals && (
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -280,36 +282,69 @@ function MeasurementsCard({ user, readings, latestWeight, latestBp, latestGlucos
   );
 }
 
-// Weight over time, nothing else on the chart.
-function WeightTrend({ readings, onAdd }: { readings: Vital[]; onAdd: () => void }) {
-  const points = [...readings]
-    .filter((item) => item.weight_kg != null)
-    .slice(0, 20)
-    .reverse()
-    .map((item) => ({ label: fmtShort(item.measured_at), value: item.weight_kg as number }));
-  // One reading cannot draw a line, so say what is missing instead of leaving a gap.
+const TREND_METRICS: { key: keyof Vital; label: string; unit: string }[] = [
+  { key: 'weight_kg', label: 'اتجاه الوزن', unit: 'كجم' },
+  { key: 'waist_cm', label: 'اتجاه محيط الخصر', unit: 'سم' },
+  { key: 'arm_cm', label: 'اتجاه محيط الذراع', unit: 'سم' },
+  { key: 'neck_cm', label: 'اتجاه محيط الرقبة', unit: 'سم' },
+  { key: 'hip_cm', label: 'اتجاه محيط الأرداف', unit: 'سم' },
+];
+
+// Every repeated measure gets its own line: weight and waist first, the rest when the
+// patient has actually recorded them more than once.
+function Trends({ readings, error, onAdd }: { readings: Vital[]; error: string | null; onAdd: () => void }) {
+  const cards = TREND_METRICS.map((metric) => ({
+    ...metric,
+    points: [...readings]
+      .filter((item) => item[metric.key] != null)
+      .slice(0, 20)
+      .reverse()
+      .map((item) => ({ label: fmtShort(item.measured_at), value: item[metric.key] as number })),
+  })).filter((metric) => metric.key === 'weight_kg' || metric.points.length > 0);
+
+  if (error) {
+    return (
+      <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3">
+        <p className="text-[11.5px] text-red-700">تعذر تحميل قياساتك: {error}</p>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-4 space-y-3">
+      {cards.map((metric) => (
+        <TrendCard key={String(metric.key)} label={metric.label} unit={metric.unit} points={metric.points} onAdd={onAdd} />
+      ))}
+    </div>
+  );
+}
+
+function TrendCard({ label, unit, points, onAdd }: { label: string; unit: string; points: { label: string; value: number }[]; onAdd: () => void }) {
+  if (points.length === 0) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-border p-3">
+        <p className="text-[11.5px] text-muted-foreground">مفيش قراءة {label.replace('اتجاه ', '')} مسجلة لسه</p>
+        <Button type="button" size="sm" variant="outline" className="rounded-full text-[11px]" onClick={onAdd}>
+          أضف قياس
+        </Button>
+      </div>
+    );
+  }
   if (points.length < 2) {
     return (
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-border p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-border p-3">
         <p className="text-[11.5px] text-muted-foreground">
-          الرسم يظهر بعد قياسين وزن{points.length === 1 ? ' — عندك قياس واحد' : ''}
+          عندك قراءة واحدة ({points[0].value} {unit}) — الرسم يظهر بعد قياس تاني
         </p>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="rounded-full text-[11px]"
-          onClick={onAdd}
-        >
+        <Button type="button" size="sm" variant="outline" className="rounded-full text-[11px]" onClick={onAdd}>
           أضف قياس
         </Button>
       </div>
     );
   }
   return (
-    <div className="mt-4 rounded-xl border border-border p-3">
-      <p className="mb-2 text-xs font-bold">اتجاه الوزن</p>
-      <TrendChart data={points} height={180} unit="كجم" color="#2f5d3a" />
+    <div className="rounded-xl border border-border p-3">
+      <p className="mb-2 text-xs font-bold">{label}</p>
+      <TrendChart data={points} height={170} unit={unit} color="#2f5d3a" />
     </div>
   );
 }
@@ -319,6 +354,10 @@ function VitalForm({ reload, hasBp, hasDiabetes, onDone }: { reload: () => void;
   const [systolic, setSystolic] = useState('');
   const [diastolic, setDiastolic] = useState('');
   const [glucose, setGlucose] = useState('');
+  const [waist, setWaist] = useState('');
+  const [arm, setArm] = useState('');
+  const [neck, setNeck] = useState('');
+  const [hip, setHip] = useState('');
   const [context, setContext] = useState<'fasting' | 'post_meal' | 'random'>('fasting');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -327,7 +366,7 @@ function VitalForm({ reload, hasBp, hasDiabetes, onDone }: { reload: () => void;
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError(null); setNotice(null);
-    if (!weight && !systolic && !glucose) { setError('سجّلي قياس واحد على الأقل.'); return; }
+    if (!weight && !systolic && !glucose && !waist && !arm && !neck && !hip) { setError('سجّلي قياس واحد على الأقل.'); return; }
     if ((systolic && !diastolic) || (!systolic && diastolic)) { setError('الضغط يحتاج الرقمين معًا.'); return; }
     setBusy(true);
     try {
@@ -339,9 +378,21 @@ function VitalForm({ reload, hasBp, hasDiabetes, onDone }: { reload: () => void;
           diastolic: diastolic ? Number(diastolic) : null,
           glucose: glucose ? Number(glucose) : null,
           glucose_context: glucose ? context : null,
+          waist_cm: waist ? Number(waist) : null,
+          arm_cm: arm ? Number(arm) : null,
+          neck_cm: neck ? Number(neck) : null,
+          hip_cm: hip ? Number(hip) : null,
         },
       });
+      // Keep the values shown in the table in step with the newest measurement.
+      const measured: Record<string, number> = {};
+      if (waist) measured.waist_cm = Number(waist);
+      if (arm) measured.arm_cm = Number(arm);
+      if (neck) measured.neck_cm = Number(neck);
+      if (hip) measured.hip_cm = Number(hip);
+      if (Object.keys(measured).length > 0) await api('/api/profile', { method: 'PATCH', body: measured });
       setWeight(''); setSystolic(''); setDiastolic(''); setGlucose('');
+      setWaist(''); setArm(''); setNeck(''); setHip('');
       setNotice('اتسجل.');
       reload();
       onDone();
@@ -357,6 +408,24 @@ function VitalForm({ reload, hasBp, hasDiabetes, onDone }: { reload: () => void;
       <p className="text-xs font-bold">سجّلي قياس جديد</p>
       <label className="block text-[11px] text-muted-foreground" htmlFor="m-weight">الوزن (كجم)</label>
       <input id="m-weight" className="input-base" inputMode="decimal" value={weight} onChange={(event) => setWeight(event.target.value)} placeholder="70" />
+      <div className="grid grid-cols-2 gap-2">
+        <div>
+          <label className="block text-[11px] text-muted-foreground" htmlFor="m-waist">الخصر (سم)</label>
+          <input id="m-waist" className="input-base" inputMode="decimal" value={waist} onChange={(event) => setWaist(event.target.value)} placeholder="92" />
+        </div>
+        <div>
+          <label className="block text-[11px] text-muted-foreground" htmlFor="m-hip">الأرداف (سم)</label>
+          <input id="m-hip" className="input-base" inputMode="decimal" value={hip} onChange={(event) => setHip(event.target.value)} placeholder="102" />
+        </div>
+        <div>
+          <label className="block text-[11px] text-muted-foreground" htmlFor="m-arm">الذراع (سم)</label>
+          <input id="m-arm" className="input-base" inputMode="decimal" value={arm} onChange={(event) => setArm(event.target.value)} placeholder="28" />
+        </div>
+        <div>
+          <label className="block text-[11px] text-muted-foreground" htmlFor="m-neck">الرقبة (سم)</label>
+          <input id="m-neck" className="input-base" inputMode="decimal" value={neck} onChange={(event) => setNeck(event.target.value)} placeholder="34" />
+        </div>
+      </div>
       {hasBp && (
         <div className="grid grid-cols-2 gap-2">
           <div>

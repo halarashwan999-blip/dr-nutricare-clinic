@@ -830,7 +830,7 @@ export function application({ db }) {
     const url = new URL(request.url);
     const limit = readInt(Number(url.searchParams.get('limit') ?? 30), 1, 100, { nullable: false });
     return json(rows(await db.from('vitals')
-      .select('id,measured_at,weight_kg,systolic,diastolic,glucose,glucose_context,note,created_at')
+      .select('id,measured_at,weight_kg,systolic,diastolic,glucose,glucose_context,waist_cm,arm_cm,neck_cm,hip_cm,note,created_at')
       .eq('user_id', user.id).order('measured_at', { ascending: false }).limit(limit)));
   }
 
@@ -923,7 +923,11 @@ export function application({ db }) {
     const systolic = readInt(body?.systolic, 60, 260);
     const diastolic = readInt(body?.diastolic, 30, 200);
     const glucose = readInt(body?.glucose, 20, 800);
-    if (weight == null && systolic == null && glucose == null) fail('invalid_input');
+    const waist = readInt(body?.waist_cm, 40, 250);
+    const arm = readInt(body?.arm_cm, 15, 80);
+    const neck = readInt(body?.neck_cm, 25, 60);
+    const hip = readInt(body?.hip_cm, 50, 200);
+    if (weight == null && systolic == null && glucose == null && waist == null && arm == null && neck == null && hip == null) fail('invalid_input');
     if ((systolic == null) !== (diastolic == null)) fail('invalid_input');
     if (systolic != null && diastolic != null && diastolic >= systolic) fail('invalid_input');
     if (weight != null && user.role === 'patient' && user.height_cm && bmiOverLimit(weight, user.height_cm)) {
@@ -941,11 +945,15 @@ export function application({ db }) {
       diastolic,
       glucose,
       glucose_context: context,
+      waist_cm: waist,
+      arm_cm: arm,
+      neck_cm: neck,
+      hip_cm: hip,
       note: readText(body?.note, 1, 300, { nullable: true }),
       created_at: new Date().toISOString(),
     };
     const inserted = rows(await db.from('vitals').insert(row)
-      .select('id,measured_at,weight_kg,systolic,diastolic,glucose,glucose_context,note,created_at'));
+      .select('id,measured_at,weight_kg,systolic,diastolic,glucose,glucose_context,waist_cm,arm_cm,neck_cm,hip_cm,note,created_at'));
     if (inserted.length !== 1) fail('write_unconfirmed', 503);
     return json(inserted[0], 201);
   }

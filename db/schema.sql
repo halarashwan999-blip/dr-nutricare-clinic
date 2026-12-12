@@ -57,6 +57,10 @@ CREATE TABLE app.vitals (
   diastolic integer,
   glucose integer,
   glucose_context text,
+  waist_cm integer,
+  arm_cm integer,
+  neck_cm integer,
+  hip_cm integer,
   note text,
   created_at timestamptz NOT NULL
 );

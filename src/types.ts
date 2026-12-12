@@ -96,6 +96,10 @@ export interface Vital {
   diastolic: number | null;
   glucose: number | null;
   glucose_context: 'fasting' | 'post_meal' | 'random' | null;
+  waist_cm: number | null;
+  arm_cm: number | null;
+  neck_cm: number | null;
+  hip_cm: number | null;
   note: string | null;
   created_at: string;
 }
