@@ -1,0 +1,316 @@
+// Meal suggestions: pick Egyptian dishes and size the portions so the day lands on
+// the calorie and macro targets the calculator produced.
+import type { ConditionId, MealType } from './types';
+import { DISHES, type Dish, type DishSlot } from './data/dishes';
+import { FOOD_BY_ID } from './data/foods';
+import { type DietPattern, type Macros, addMacros } from './nutrition';
+import { MEAL_ORDER, MEAL_SHARES } from './utils';
+
+export interface SuggestionItem {
+  dishId: string;
+  multiplier: number;
+  // True when the day's oil allowance was already spent, so this dish is built
+  // without its oil line.
+  noOil?: boolean;
+}
+
+export interface SlotSuggestion {
+  slot: MealType;
+  items: SuggestionItem[];
+  macros: Macros;
+}
+
+export interface SuggestContext {
+  pattern: DietPattern;
+  conditions: ConditionId[];
+}
+
+export interface DayTargets {
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+}
+
+// Portions move in quarter steps of the recipe, from half to double.
+const STEPS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+
+const SLOT_KIND: Record<MealType, DishSlot> = {
+  breakfast: 'breakfast',
+  snack_am: 'snack',
+  lunch: 'lunch',
+  snack_pm: 'snack',
+  dinner: 'dinner',
+};
+
+// Added fats share one daily allowance: oil, ghee, tahini, peanut butter.
+const OIL_FOODS = new Set(
+  Object.values(FOOD_BY_ID)
+    .filter((food) => ['زيت زيتون', 'زيت ذرة', 'سمنة', 'طحينة', 'زبدة فول سوداني'].includes(food.ar))
+    .map((food) => food.id),
+);
+
+export function isOilFood(foodId: string): boolean {
+  return OIL_FOODS.has(foodId);
+}
+
+export function dishOilGrams(dish: Dish, multiplier = 1): number {
+  return dish.items
+    .filter((item) => isOilFood(item.food))
+    .reduce((total, item) => total + item.grams * multiplier, 0);
+}
+
+export function dishPerPortion(dish: Dish, skipOil = false): Macros {
+  return addMacros(dish.items.filter((item) => !(skipOil && isOilFood(item.food))).map((item) => {
+    const food = FOOD_BY_ID[item.food];
+    const factor = item.grams / 100;
+    return {
+      kcal: food.kcal * factor,
+      protein: food.protein * factor,
+      carbs: food.carbs * factor,
+      fat: food.fat * factor,
+      fiber: food.fiber * factor,
+      sodium: food.sodium * factor,
+      potassium: food.potassium * factor,
+    };
+  }));
+}
+
+export function dishMacros(dish: Dish, multiplier = 1, skipOil = false): Macros {
+  const per = dishPerPortion(dish, skipOil);
+  return {
+    kcal: per.kcal * multiplier,
+    protein: per.protein * multiplier,
+    carbs: per.carbs * multiplier,
+    fat: per.fat * multiplier,
+    fiber: (per.fiber ?? 0) * multiplier,
+    sodium: (per.sodium ?? 0) * multiplier,
+    potassium: (per.potassium ?? 0) * multiplier,
+  };
+}
+
+export function dishGrams(dish: Dish, multiplier = 1, skipOil = false): number {
+  return Math.round(dish.items
+    .filter((item) => !(skipOil && isOilFood(item.food)))
+    .reduce((total, item) => total + item.grams, 0) * multiplier);
+}
+
+// The four patterns that are pre-tagged on every dish.
+const TAGGED: DietPattern[] = ['dash', 'mediterranean', 'vegetarian'];
+
+const RED_MEAT = new Set(['لحم مفروم', 'لحم بقري', 'لحم ضاني']);
+// Dairy, coffee and iron supplements block levothyroxine absorption, so the
+// thyroid pattern keeps dairy out of the meal that comes with the morning tablet.
+const DAIRY = new Set(['لبن كامل', 'لبن خالي الدسم', 'زبادي', 'زبادي يوناني', 'جبنة قريش', 'جبنة بيضاء', 'جبنة رومي']);
+
+function hasDairy(dish: Dish): boolean {
+  return dish.items.some((item) => DAIRY.has(FOOD_BY_ID[item.food]?.ar ?? ''));
+}
+
+function hasRedMeat(dish: Dish): boolean {
+  return dish.items.some((item) => RED_MEAT.has(FOOD_BY_ID[item.food]?.ar ?? ''));
+}
+
+// Rules for the condition patterns. They filter the same table the dietitian
+// reviewed; nothing here claims a medical outcome.
+function patternAllows(dish: Dish, pattern: DietPattern): boolean {
+  switch (pattern) {
+    case 'normal':
+      return true;
+    case 'thyroid':
+      // Large or raw goitrogenic vegetables; cooking lowers the effect.
+      return !dish.flags.includes('goitrogen');
+    case 'insulin':
+      return !dish.flags.includes('sugar')
+        && !(dish.flags.includes('refined') && (dishPerPortion(dish).fiber ?? 0) < 5);
+    case 'heart':
+      return !dish.flags.includes('salt')
+        && !dish.flags.includes('satfat')
+        && !dish.flags.includes('fried');
+    case 'ra':
+      return !dish.flags.includes('fried') && !dish.flags.includes('satfat') && !hasRedMeat(dish);
+    default:
+      return dish.patterns.includes(pattern);
+  }
+}
+
+// Diet pattern is a hard filter; the patient's conditions add their own exclusions.
+export function isAllowed(dish: Dish, ctx: SuggestContext): boolean {
+  if (!patternAllows(dish, ctx.pattern)) return false;
+  const { conditions } = ctx;
+  if (conditions.includes('diabetes') && dish.flags.includes('sugar')) return false;
+  if ((conditions.includes('hypertension') || conditions.includes('heart')) && dish.flags.includes('salt')) return false;
+  if (conditions.includes('heart') && (dish.flags.includes('satfat') || dish.flags.includes('fried'))) return false;
+  if (conditions.includes('thyroid') && dish.flags.includes('goitrogen')) return false;
+  return true;
+}
+
+export function allowedDishes(slot: MealType, ctx: SuggestContext): Dish[] {
+  const kind = SLOT_KIND[slot];
+  return DISHES.filter((dish) => {
+    if (!dish.slots.includes(kind) || !isAllowed(dish, ctx)) return false;
+    // Thyroid: breakfast is the meal around the morning tablet, so no dairy there.
+    if (ctx.pattern === 'thyroid' && slot === 'breakfast' && hasDairy(dish)) return false;
+    return true;
+  });
+}
+
+function relative(actual: number, target: number): number {
+  if (!target) return 0;
+  return Math.abs(actual - target) / target;
+}
+
+// Calories weigh most, then protein; carbs and fat share the rest.
+function score(actual: Macros, target: DayTargets): number {
+  return relative(actual.kcal, target.kcal) * 3
+    + relative(actual.protein, target.protein) * 2
+    + relative(actual.carbs, target.carbs)
+    + relative(actual.fat, target.fat);
+}
+
+export interface Candidate {
+  items: SuggestionItem[];
+  macros: Macros;
+  score: number;
+}
+
+function candidateFor(items: SuggestionItem[]): Candidate {
+  const macros = addMacros(items.map((item) => {
+    const dish = DISHES.find((entry) => entry.id === item.dishId);
+    return dish ? dishMacros(dish, item.multiplier, item.noOil) : { kcal: 0, protein: 0, carbs: 0, fat: 0 };
+  }));
+  return { items, macros, score: 0 };
+}
+
+export function slotTargets(targets: DayTargets, slot: MealType): DayTargets {
+  const share = MEAL_SHARES[slot];
+  return {
+    kcal: targets.kcal * share,
+    protein: targets.protein * share,
+    carbs: targets.carbs * share,
+    fat: targets.fat * share,
+  };
+}
+
+// Ranked options for one meal. The first one is the suggestion; the rest feed the swap list.
+export function suggestSlot(slot: MealType, targets: DayTargets, ctx: SuggestContext, limit = 12): Candidate[] {
+  const goal = slotTargets(targets, slot);
+  const pool = allowedDishes(slot, ctx);
+  const mains = pool.filter((dish) => dish.role === (slot === 'snack_am' || slot === 'snack_pm' ? 'snack' : 'main'));
+  const sides = pool.filter((dish) => dish.role === 'side');
+  const results: Candidate[] = [];
+
+  for (const dish of mains) {
+    for (const step of STEPS) {
+      const single = candidateFor([{ dishId: dish.id, multiplier: step }]);
+      single.score = score(single.macros, goal);
+      results.push(single);
+      if (slot === 'lunch' || slot === 'dinner') {
+        for (const side of sides) {
+          const withSide = candidateFor([{ dishId: dish.id, multiplier: step }, { dishId: side.id, multiplier: 1 }]);
+          withSide.score = score(withSide.macros, goal);
+          results.push(withSide);
+        }
+      }
+    }
+  }
+
+  results.sort((a, b) => a.score - b.score);
+  // Keep the list readable: one entry per main dish, best portion for each.
+  const seen = new Set<string>();
+  const deduped: Candidate[] = [];
+  for (const item of results) {
+    const key = item.items.map((entry) => entry.dishId).join('+');
+    if (seen.has(key)) continue;
+    seen.add(key);
+    deduped.push(item);
+    if (deduped.length >= limit) break;
+  }
+  return deduped;
+}
+
+// Added fat for the whole day comes out of the fat target, not out of each meal:
+// roughly 40% of the fat target, kept between one and four tablespoons.
+export function oilAllowanceGrams(fatTarget: number): number {
+  // Snapped to her 10 g tablespoon so the patient reads whole or half spoons.
+  const grams = Math.round((fatTarget * 0.4) / 10) * 10;
+  return Math.min(40, Math.max(10, grams));
+}
+
+export interface DayPlan {
+  slots: SlotSuggestion[];
+  oilAllowance: number;
+  oilUsed: number;
+}
+
+export function suggestDay(targets: DayTargets, ctx: SuggestContext, oilAllowance = oilAllowanceGrams(targets.fat)): DayPlan {
+  let remaining = oilAllowance;
+  const slots: SlotSuggestion[] = [];
+  for (const slot of MEAL_ORDER) {
+    const options = suggestSlot(slot, targets, ctx, 8);
+    // Prefer a meal whose oil still fits the allowance, then one with the least oil.
+    const fitting = options.find((option) => option.items.reduce((total, item) => {
+      const dish = DISHES.find((entry) => entry.id === item.dishId);
+      return total + (dish ? dishOilGrams(dish, item.multiplier) : 0);
+    }, 0) <= remaining + 0.01);
+    if (fitting) {
+      const oil = fitting.items.reduce((total, item) => {
+        const dish = DISHES.find((entry) => entry.id === item.dishId);
+        return total + (dish ? dishOilGrams(dish, item.multiplier) : 0);
+      }, 0);
+      remaining -= oil;
+      slots.push({ slot, items: fitting.items, macros: fitting.macros });
+      continue;
+    }
+    // No candidate fits: build the best one without its oil.
+    const best = options[0];
+    const items = (best?.items ?? []).map((item) => ({ ...item, noOil: true }));
+    const macros = addMacros(items.map((item) => {
+      const dish = DISHES.find((entry) => entry.id === item.dishId);
+      return dish ? dishMacros(dish, item.multiplier, true) : { kcal: 0, protein: 0, carbs: 0, fat: 0 };
+    }));
+    slots.push({ slot, items, macros });
+  }
+  return { slots, oilAllowance, oilUsed: Math.max(0, oilAllowance - Math.max(0, remaining)) };
+}
+
+// One line per ingredient. `text` is what the patient reads (household measure
+// only); `grams` stays with the line so the dietitian's view can show the numbers.
+export function pieceLabel(dish: Dish, multiplier = 1): string | null {
+  if (!dish.pieces) return null;
+  const count = Math.max(1, Math.round(dish.pieces.count * multiplier));
+  return `${count} ${dish.pieces.unit}`;
+}
+
+export function planLines(items: SuggestionItem[]): { text: string; grams: number }[] {
+  const lines: { text: string; grams: number }[] = [];
+  for (const item of items) {
+    const dish = DISHES.find((entry) => entry.id === item.dishId);
+    if (!dish) continue;
+    // Mahshi is counted in rolls, not weighed, so it gets one dish-level line.
+    const pieces = pieceLabel(dish, item.multiplier);
+    if (pieces) {
+      lines.push({ text: `${dish.name} ${pieces}`, grams: dishGrams(dish, item.multiplier) });
+      continue;
+    }
+    for (const ingredient of dish.items) {
+      if (item.noOil && isOilFood(ingredient.food)) continue;
+      const food = FOOD_BY_ID[ingredient.food];
+      const grams = Math.round(ingredient.grams * item.multiplier);
+      if (grams <= 0) continue;
+      lines.push({ text: ingredient.measure ? `${food.ar} ${ingredient.measure}` : food.ar, grams });
+    }
+  }
+  return lines;
+}
+
+export function dayTotals(items: SuggestionItem[]): Macros {
+  return addMacros(items.map((item) => {
+    const dish = DISHES.find((entry) => entry.id === item.dishId);
+    return dish ? dishMacros(dish, item.multiplier, item.noOil) : { kcal: 0, protein: 0, carbs: 0, fat: 0 };
+  }));
+}
+
+export function flatItems(day: SlotSuggestion[]): SuggestionItem[] {
+  return day.flatMap((slot) => slot.items);
+}
