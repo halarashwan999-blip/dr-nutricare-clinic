@@ -1,9 +1,32 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Bell, BellRing } from 'lucide-react';
-import { api } from '@/api';
+import { api, errorMessage } from '@/api';
 import { Modal, EmptyState } from '@/components/ui-kit';
 import { fmtDateTime } from '@/utils';
 import type { NotificationItem } from '@/types';
+
+interface AlertTestResult {
+  ok: boolean;
+  error?: string;
+  missing?: string;
+}
+
+function alertFailure(result: AlertTestResult | undefined): string {
+  switch (result?.error) {
+    case 'telegram_not_configured':
+      return result.missing === 'token'
+        ? 'مفتاح البوت (TELEGRAM_BOT_TOKEN) مش متسجل في إعدادات الموقع.'
+        : result.missing === 'chat'
+          ? 'رقم المحادثة (TELEGRAM_CHAT_ID) مش متسجل في إعدادات الموقع.'
+          : 'إعدادات تيليجرام ناقصة في الموقع: مفتاح البوت ورقم المحادثة.';
+    case 'telegram_rejected':
+      return 'تيليجرام رفض الرسالة. افتحي البوت على تيليجرام واضغطي Start، وبعدين جرّبي تاني.';
+    case 'telegram_unreachable':
+      return 'تعذر الوصول لتيليجرام دلوقتي. جرّبي تاني بعد شوية.';
+    default:
+      return 'مقدرتش أبعت الإشعار التجريبي. جرّبي تاني.';
+  }
+}
 
 interface NotificationsResponse {
   items: NotificationItem[];
@@ -34,6 +57,27 @@ export function NotificationBell() {
     }
   }
 
+  const [testState, setTestState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
+  const [testMessage, setTestMessage] = useState('');
+
+  async function sendTestAlert() {
+    setTestState('sending');
+    setTestMessage('');
+    try {
+      const response = await api<{ result: AlertTestResult }>('/api/admin/alert-test', { method: 'POST' });
+      if (response.result?.ok) {
+        setTestState('sent');
+        setTestMessage('تم إرسال إشعار تجريبي. شوفيه على تيليجرام.');
+        return;
+      }
+      setTestState('failed');
+      setTestMessage(alertFailure(response.result));
+    } catch (error) {
+      setTestState('failed');
+      setTestMessage(errorMessage(error));
+    }
+  }
+
   const unread = data?.unread ?? 0;
   const items = data?.items ?? [];
 
@@ -54,7 +98,32 @@ export function NotificationBell() {
         )}
       </button>
 
-      <Modal open={open} onClose={() => setOpen(false)} title="الإشعارات" description="التحويلات والطلبات الجديدة التي تحتاج مراجعتك.">
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title="الإشعارات"
+        description="التحويلات والطلبات الجديدة التي تحتاج مراجعتك."
+        footer={
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-[11px] leading-5 text-muted-foreground">
+                إشعار الموبايل بيوصل على تيليجرام كرسالة قصيرة فيها لينك لوحة التحكم بس، من غير أي بيانات مريض.
+              </p>
+              <button
+                type="button"
+                onClick={() => void sendTestAlert()}
+                disabled={testState === 'sending'}
+                className="rounded-full border border-border px-3 py-1.5 text-[11px] font-semibold hover:bg-muted disabled:opacity-60"
+              >
+                {testState === 'sending' ? 'بيتبعت…' : 'جرّبي الإشعار'}
+              </button>
+            </div>
+            {testMessage && (
+              <p className={`text-[11px] leading-5 ${testState === 'sent' ? 'text-emerald-700' : 'text-red-600'}`}>{testMessage}</p>
+            )}
+          </div>
+        }
+      >
         {items.length === 0 ? (
           <EmptyState icon={<Bell className="size-5" />} title="لا توجد إشعارات" description="ستظهر هنا إشعارات تحويلات المرضى فور إرسالها." />
         ) : (

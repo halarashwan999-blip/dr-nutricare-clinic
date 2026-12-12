@@ -332,7 +332,7 @@ export function application({ db }) {
     return user;
   }
 
-  async function notifyDietitians({ type, title, body, link }) {
+  async function notifyDietitians({ type, title, body, link, alert = false }) {
     const dietitians = rows(await db.from('users').select('id').eq('role', 'dietitian').limit(20));
     const now = new Date().toISOString();
     for (const dietitian of dietitians) {
@@ -346,6 +346,44 @@ export function application({ db }) {
         read_at: null,
         created_at: now,
       });
+    }
+    if (alert) await pushAlert();
+  }
+
+  // The phone alert is deliberately generic: one fixed line and the dashboard link, with no
+  // patient name, amount, wallet number, transfer reference or medical detail, because the
+  // message is stored by a third-party messenger. The details stay in the authenticated
+  // dashboard that the link opens. Every failure is caught here, so the request that
+  // triggered the alert is never failed by it and is only ever delayed by the timeout.
+  const ALERT_TEXT = 'إثبات دفع جديد مستني مراجعتك\nhttps://dr-nutricare-clinic.vercel.app/#/clinic/activations';
+
+  async function pushAlert() {
+    const token = appEnv('TELEGRAM_BOT_TOKEN');
+    const chatId = appEnv('TELEGRAM_CHAT_ID');
+    if (!token || !chatId) {
+      return { ok: false, error: 'telegram_not_configured', missing: !token && !chatId ? 'both' : !token ? 'token' : 'chat' };
+    }
+    try {
+      const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ chat_id: chatId, text: ALERT_TEXT, disable_web_page_preview: true }),
+        signal: AbortSignal.timeout(3000),
+      });
+      if (!response.ok) {
+        let description = '';
+        try {
+          const payload = await response.json();
+          description = typeof payload?.description === 'string' ? payload.description.slice(0, 140) : '';
+        } catch { /* keep the status code alone */ }
+        console.error('telegram_alert_rejected', response.status, description);
+        return { ok: false, error: 'telegram_rejected', status: response.status, description };
+      }
+      return { ok: true };
+    } catch (error) {
+      // Never log the message: the request URL carries the bot token.
+      console.error('telegram_alert_failed', error?.name ?? 'unknown');
+      return { ok: false, error: 'telegram_unreachable' };
     }
   }
 
@@ -1098,6 +1136,7 @@ export function application({ db }) {
         title: `تحويل جديد بانتظار التأكيد — ${user.name}`,
         body: `${PRICING[kind].label} · ${PRICING[kind].amount} ج.م · من محفظة ${senderPhone} · رقم العملية ${reference}`,
         link: '/clinic/activations',
+        alert: true,
       });
     }
 
@@ -1659,6 +1698,10 @@ export function application({ db }) {
         return adminPaymentAction[2] === 'confirm'
           ? adminConfirmPayment(adminPaymentAction[1], request, dietitian)
           : adminRejectPayment(adminPaymentAction[1], request, dietitian);
+      }
+      if (path === '/api/admin/alert-test' && method === 'POST') {
+        await requireDietitian(request);
+        return json({ result: await pushAlert() });
       }
       if (path === '/api/admin/notifications' && method === 'GET') return adminNotifications(request);
       if (path === '/api/admin/notifications/read' && method === 'POST') return adminReadNotifications(request);
