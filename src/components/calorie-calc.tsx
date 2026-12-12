@@ -55,6 +55,8 @@ interface Form {
   target: string;
   sex: 'male' | 'female' | '';
   age: string;
+  height: string;
+  weight: string;
 }
 
 function initialForm(patient: CalcPatient, latestWeight: Props['latestWeight']): Form {
@@ -70,6 +72,8 @@ function initialForm(patient: CalcPatient, latestWeight: Props['latestWeight']):
     target: patient.targetWeightKg != null ? String(patient.targetWeightKg) : '',
     sex: patient.sex ?? '',
     age: patient.age != null ? String(patient.age) : '',
+    height: patient.heightCm != null ? String(patient.heightCm) : '',
+    weight: latestWeight ? String(latestWeight.kg) : '',
   };
 }
 
@@ -105,13 +109,15 @@ export function CalorieCalc({ patient, latestWeight, onApply, applyLabel = 'اس
     || form.hip !== initial.hip
     || form.target !== initial.target
     || form.sex !== initial.sex
-    || form.age !== initial.age;
+    || form.age !== initial.age
+    || form.height !== initial.height
+    || form.weight !== initial.weight;
 
   const result = useMemo(() => calculateNutrition({
     sex: form.sex === '' ? null : form.sex,
     age: form.age.trim() ? Number(form.age) : null,
-    heightCm: patient.heightCm,
-    weightKg: latestWeight?.kg ?? null,
+    heightCm: form.height.trim() ? Number(form.height) : null,
+    weightKg: form.weight.trim() ? Number(form.weight) : null,
     waistCm: patient.waistCm,
     neckCm: form.neck.trim() ? Number(form.neck) : null,
     hipCm: form.hip.trim() ? Number(form.hip) : null,
@@ -120,16 +126,26 @@ export function CalorieCalc({ patient, latestWeight, onApply, applyLabel = 'اس
     targetWeightKg: form.target.trim() ? Number(form.target) : null,
   }), [patient, latestWeight, form]);
 
-  const missingWeight = !latestWeight;
-  const missingHeight = !patient.heightCm;
-  const missingBody = !form.sex || !form.age.trim();
+  // Exactly what is missing, in her words, so a dash never stands there unexplained.
+  const missingCore = [
+    !form.sex ? 'الجنس' : null,
+    !form.age.trim() ? 'السن' : null,
+    !form.height.trim() ? 'الطول' : null,
+    !form.weight.trim() ? 'الوزن' : null,
+  ].filter((item): item is string => item != null);
+  const missingFat = [
+    patient.waistCm == null ? 'محيط الوسط' : null,
+    !form.neck.trim() ? 'محيط الرقبة' : null,
+    form.sex === 'female' && !form.hip.trim() ? 'محيط الأرداف' : null,
+  ].filter((item): item is string => item != null);
+  const needsCore = missingCore.join(' و');
   const set = (patch: Partial<Form>) => setForm((prev) => ({ ...prev, ...patch }));
 
   const fromFile = [
-    latestWeight ? `الوزن ${latestWeight.kg} كجم (قياس ${fmtDate(latestWeight.at)})` : null,
-    patient.heightCm ? `الطول ${patient.heightCm} سم` : null,
-    patient.age ? `السن ${patient.age}` : null,
-    patient.sex ? (patient.sex === 'female' ? 'أنثى' : 'ذكر') : null,
+    form.weight.trim() ? `الوزن ${form.weight} كجم${latestWeight ? ` (قياس ${fmtDate(latestWeight.at)})` : ''}` : null,
+    form.height.trim() ? `الطول ${form.height} سم` : null,
+    form.age.trim() ? `السن ${form.age}` : null,
+    form.sex ? (form.sex === 'female' ? 'أنثى' : 'ذكر') : null,
     patient.waistCm != null ? `الوسط ${patient.waistCm} سم` : null,
   ].filter(Boolean).join(' · ');
 
@@ -139,13 +155,11 @@ export function CalorieCalc({ patient, latestWeight, onApply, applyLabel = 'اس
       description="بتتقرا من ملف المريضة أوتوماتيك: الوزن والطول والسن والجنس والوسط والرقبة والأرداف والنشاط والهدف. عدّلي أي رقم لو حبتي."
       action={<Badge tone="slate">Mifflin-St Jeor · US Navy</Badge>}
     >
-      {(missingWeight || missingHeight || missingBody) && (
+      {missingCore.length > 0 && (
         <div className="mb-3">
-          <Alert tone="amber">
-            {missingHeight ? 'الطول مش مسجل في الملف. ' : ''}
-            {missingWeight ? 'مفيش وزن مسجل في القياسات. ' : ''}
-            {missingBody ? 'الجنس أو السن مش مسجلين، وBMR وTDEE محتاجينهم. ' : ''}
-            كمّليهم تحت أو من ملف المريضة.
+          <Alert tone="amber" title={`محتاجة ${needsCore} عشان الحساب يطلع`}>
+            الخانات الناقصة معلّمة بالأصفر تحت. اكتبيها هنا مرة واحدة، أو خلي المريضة تكتبها في ملفها.
+            {missingCore.length > 0 ? ' من غيرهم BMR وTDEE وسعرات الهدف والماكروز ما بيتحسبوش.' : ''}
           </Alert>
         </div>
       )}
@@ -157,6 +171,32 @@ export function CalorieCalc({ patient, latestWeight, onApply, applyLabel = 'اس
       )}
 
       <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div>
+          <label htmlFor="calc-height" className="mb-1 block text-[11px] font-semibold">الطول (سم)</label>
+          <input
+            id="calc-height"
+            className={`input-base ${form.height.trim() ? '' : 'ring-2 ring-amber-400'}`}
+            inputMode="decimal"
+            value={form.height}
+            onChange={(event) => set({ height: event.target.value })}
+            placeholder="163"
+          />
+          <p className="mt-0.5 text-[10px] leading-4 text-muted-foreground">{patient.heightCm != null ? 'من ملف المريضة' : 'مش مسجل في الملف'}</p>
+        </div>
+        <div>
+          <label htmlFor="calc-weight" className="mb-1 block text-[11px] font-semibold">الوزن (كجم)</label>
+          <input
+            id="calc-weight"
+            className={`input-base ${form.weight.trim() ? '' : 'ring-2 ring-amber-400'}`}
+            inputMode="decimal"
+            value={form.weight}
+            onChange={(event) => set({ weight: event.target.value })}
+            placeholder="78"
+          />
+          <p className="mt-0.5 text-[10px] leading-4 text-muted-foreground">
+            {latestWeight ? `من قياس ${fmtDate(latestWeight.at)}` : 'مفيش وزن مسجل في القياسات'}
+          </p>
+        </div>
         <div>
           <label htmlFor="calc-activity" className="mb-1 block text-[11px] font-semibold">مستوى النشاط</label>
           <select id="calc-activity" className="input-base" value={form.activity} onChange={(event) => set({ activity: event.target.value as ActivityId })}>
@@ -181,7 +221,7 @@ export function CalorieCalc({ patient, latestWeight, onApply, applyLabel = 'اس
         </div>
         <div>
           <label htmlFor="calc-sex" className="mb-1 block text-[11px] font-semibold">الجنس</label>
-          <select id="calc-sex" className="input-base" value={form.sex} onChange={(event) => set({ sex: event.target.value as Form['sex'] })}>
+          <select id="calc-sex" className={`input-base ${form.sex ? '' : 'ring-2 ring-amber-400'}`} value={form.sex} onChange={(event) => set({ sex: event.target.value as Form['sex'] })}>
             <option value="">اختاري</option>
             <option value="female">أنثى</option>
             <option value="male">ذكر</option>
@@ -192,7 +232,7 @@ export function CalorieCalc({ patient, latestWeight, onApply, applyLabel = 'اس
         </div>
         <div>
           <label htmlFor="calc-age" className="mb-1 block text-[11px] font-semibold">السن (سنة)</label>
-          <input id="calc-age" className="input-base" inputMode="numeric" value={form.age} onChange={(event) => set({ age: event.target.value })} placeholder="36" />
+          <input id="calc-age" className={`input-base ${form.age.trim() ? '' : 'ring-2 ring-amber-400'}`} inputMode="numeric" value={form.age} onChange={(event) => set({ age: event.target.value })} placeholder="36" />
           <p className="mt-0.5 text-[10px] leading-4 text-muted-foreground">
             {patient.age != null ? 'محسوب من سنة الميلاد في الملف' : 'مش مسجل في الملف'}
           </p>
@@ -233,18 +273,18 @@ export function CalorieCalc({ patient, latestWeight, onApply, applyLabel = 'اس
         <Stat label="مؤشر كتلة الجسم" value={result.bmi} hint={result.bmiLabel} tone={result.bmiTone} />
         <Stat label="نطاق الوزن الصحي" value={result.healthyLow != null && result.healthyHigh != null ? `${result.healthyLow} – ${result.healthyHigh}` : null} unit="كجم" />
         <Stat label="الوزن المثالي (Devine)" value={result.idealWeight} unit="كجم" hint="مرجع سريع، مش هدف" />
-        <Stat label="نسبة الدهون" value={result.bodyFat} unit="%" hint={result.bodyFat != null ? result.bodyFatLabel : (result.bodyFatMissing ?? '')} />
+        <Stat label="نسبة الدهون" value={result.bodyFat} unit="%" hint={result.bodyFat != null ? result.bodyFatLabel : (result.bodyFatMissing ?? (missingFat.length ? `محتاجة ${missingFat.join(' و')}` : ''))} />
         <Stat label="كتلة الدهون" value={result.fatMass} unit="كجم" />
         <Stat label="الكتلة الخالية من الدهون" value={result.leanMass} unit="كجم" hint="عضلات + عظام + مية" />
         <Stat label="محيط الوسط ÷ الطول" value={result.waistHeightRatio} hint="الأفضل أقل من 0.5" />
         <Stat label="تقييم محيط الوسط" value={result.waistLabel} tone={result.waistTone} hint={patient.waistCm ? `${patient.waistCm} سم` : 'غير مسجل'} />
-        <Stat label="معدل الأيض الأساسي BMR" value={result.bmr} unit="سعرة" hint={result.bmr == null ? 'محتاج السن والجنس' : undefined} />
-        <Stat label="إجمالي الطاقة TDEE" value={result.tdee} unit="سعرة" />
-        <Stat label="سعرات الهدف" value={result.calorieTarget} unit="سعرة/يوم" tone="green" hint="بحد أدنى آمن 1200/1500" />
+        <Stat label="معدل الأيض الأساسي BMR" value={result.bmr} unit="سعرة" hint={result.bmr == null ? `محتاج ${needsCore}` : undefined} />
+        <Stat label="إجمالي الطاقة TDEE" value={result.tdee} unit="سعرة" hint={result.tdee == null ? 'بيتحسب من BMR' : undefined} />
+        <Stat label="سعرات الهدف" value={result.calorieTarget} unit="سعرة/يوم" tone="green" hint={result.calorieTarget == null ? 'بتتحسب من TDEE' : 'بحد أدنى آمن 1200/1500'} />
         <Stat label="فرق السعرات عن TDEE" value={result.calorieDelta} unit="سعرة" hint="موجب = عجز (تخسيس)" />
-        <Stat label="البروتين" value={result.protein} unit="جم/يوم" hint={result.proteinWeight != null ? `محسوب على ${result.proteinWeight} كجم` : undefined} />
-        <Stat label="الدهون" value={result.fat} unit="جم/يوم" hint="25٪ من سعرات الهدف" />
-        <Stat label="الكربوهيدرات" value={result.carbs} unit="جم/يوم" hint="الباقي بعد البروتين والدهون" />
+        <Stat label="البروتين" value={result.protein} unit="جم/يوم" hint={result.protein == null ? 'بيتحسب من الهدف' : (result.proteinWeight != null ? `محسوب على ${result.proteinWeight} كجم` : undefined)} />
+        <Stat label="الدهون" value={result.fat} unit="جم/يوم" hint={result.fat == null ? 'بيتحسب من الهدف' : '25٪ من سعرات الهدف'} />
+        <Stat label="الكربوهيدرات" value={result.carbs} unit="جم/يوم" hint={result.carbs == null ? 'بيتحسب من الهدف' : 'الباقي بعد البروتين والدهون'} />
         <Stat label="الماء" value={result.water} unit="لتر/يوم" hint="35 مل لكل كجم" />
         {result.weeksToTarget != null && (
           <Stat label="المدة المتوقعة للهدف" value={result.weeksToTarget} unit="أسبوع" hint="تقدير على معدل الهدف" />
