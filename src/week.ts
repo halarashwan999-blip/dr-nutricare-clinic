@@ -5,7 +5,8 @@
 // carries a couple of alternatives so the patient can swap without calling.
 import { MEAL_LABELS, MEAL_ORDER, MEAL_TIMES } from './utils';
 import type { MealType } from './types';
-import { planLines, slotTargets, suggestSlot, type Candidate, type DayTargets, type SuggestContext } from './suggest';
+import { addMacros } from './nutrition';
+import { balanceSlot, itemMacros, planLines, slotTargets, suggestSlot, type Candidate, type DayTargets, type SuggestContext } from './suggest';
 
 export const WEEK_DAYS = ['السبت', 'الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة'];
 
@@ -65,12 +66,16 @@ export function buildWeek(targets: DayTargets, ctx: SuggestContext, options: Wee
       for (const candidate of ordered.slice(1, alternatives + 1)) {
         used.set(keyOf(candidate), (used.get(keyOf(candidate)) ?? 0) + 1);
       }
+      // The rounded amounts move the meal off its target, so the starchy line is nudged
+      // back until the day still adds up.
+      const balanced = main ? balanceSlot(main.items, slotTargets(targets, slot)) : [];
+      const macros = addMacros(balanced.map(itemMacros));
       return {
         slot,
         name: MEAL_LABELS[slot],
         time: MEAL_TIMES[slot],
-        calories: Math.round(main?.macros.kcal ?? 0),
-        items: main ? planLines(main.items, { salt }) : [],
+        calories: Math.round(macros.kcal),
+        items: balanced.length > 0 ? planLines(balanced, { salt }) : [],
         alternatives: alt,
       };
     });

@@ -12,7 +12,7 @@ import { InbodyUpload } from '@/components/inbody-upload';
 import { PatientQuestions } from '@/pages/patient/Questions';
 import { ACTIVITY_LEVELS, GOAL_OPTIONS } from '@/nutrition';
 import {
-  MEAL_LABELS, MEAL_ORDER, STATUS_LABELS, bmiBand, bmiOf, bpBand, fmtDate, fmtDateTime, fmtShort, glucoseBand, todayInput, waistBand,
+  MEAL_LABELS, MEAL_ORDER, STATUS_LABELS, fmtMonthYear, bmiBand, bmiOf, bpBand, fmtDate, fmtDateTime, fmtShort, glucoseBand, todayInput, waistBand,
 } from '@/utils';
 import type { Appointment, ConditionId, Meal, Plan, User, Vital } from '@/types';
 
@@ -103,6 +103,9 @@ export function PatientHome() {
               </div>
               <div>
                 <p className="text-sm font-bold">{approved.title}</p>
+                <p className="text-[11px] text-muted-foreground">
+                  خطة أسبوعية — {fmtMonthYear(approved.published_at ?? approved.created_at)}
+                </p>
                 <p className="text-[11px] text-muted-foreground">المقادير بالمقاييس البيتية.</p>
               </div>
             </div>

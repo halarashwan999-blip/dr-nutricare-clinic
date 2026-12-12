@@ -102,7 +102,16 @@ function dateFormatter(options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat
 const dateFmt = () => dateFormatter({ day: 'numeric', month: 'long', year: 'numeric' });
 const shortFmt = () => dateFormatter({ day: 'numeric', month: 'short' });
 const weekdayFmt = () => dateFormatter({ weekday: 'short' });
+const monthYearFmt = () => dateFormatter({ month: 'long', year: 'numeric' });
 const timeFmt = () => dateFormatter({ hour: 'numeric', minute: '2-digit' });
+
+// «ديسمبر ٢٠٢٦» — the month a plan belongs to, so its season is obvious at a glance.
+export function fmtMonthYear(value: string | Date | null | undefined): string {
+  if (!value) return '—';
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return monthYearFmt().format(date);
+}
 
 export function fmtDate(value: string | Date | null | undefined): string {
   if (!value) return '—';

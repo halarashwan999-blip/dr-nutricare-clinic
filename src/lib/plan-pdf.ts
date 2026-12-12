@@ -44,6 +44,7 @@ function buildBlocks(plan: Plan, patientName: string): Block[] {
   blocks.push({ el: block(`
     <div style="margin-top:6px">
       <div style="font-size:22px;font-weight:700">${escapeHtml(plan.title)}</div>
+      <div style="font-size:16px;font-weight:700;color:#2f5d3a;margin-top:2px">خطة أسبوعية — ${escapeHtml(monthYear(published))}</div>
       <div style="font-size:14px;color:#6d6a5e;margin-top:2px">خطة معتمدة للمريضة: ${escapeHtml(patientName)}</div>
       <div style="font-size:14px;color:#6d6a5e">تاريخ الاعتماد: ${escapeHtml(formatDate(published))}</div>
       ${plan.target_calories ? `<div style="display:inline-block;margin-top:10px;background:#2f5d3a;color:#fff;border-radius:12px;padding:8px 18px;font-size:20px;font-weight:700">${plan.target_calories} سعرة يوميًا</div>` : ''}
@@ -142,6 +143,12 @@ function escapeHtml(value: string): string {
   return String(value)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function monthYear(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return new Intl.DateTimeFormat('ar-EG', { month: 'long', year: 'numeric' }).format(date);
 }
 
 function formatDate(value: string): string {

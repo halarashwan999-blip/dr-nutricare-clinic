@@ -93,20 +93,35 @@ export function parseMeasure(measure: string, grams: number): HouseholdMeasure {
 }
 
 // The amount a person reads, in quarters where that is how people speak.
+// A person has to be able to measure this in a kitchen: whole numbers first, halves when
+// that is the only way, and never a quarter or a third of a spoon.
+// Cups and loaves can be cut in quarters (ربع كوب، ربع رغيف); a tomato, a cucumber or an
+// egg cannot, so pieces only move in halves.
+export function amountStep(unit: string): number {
+  return /كوب|رغيف|كوباية/.test(unit) ? 0.25 : 0.5;
+}
+
+export function roundAmount(amount: number, unit = ''): number {
+  if (!Number.isFinite(amount) || amount <= 0) return 0;
+  const step = amountStep(unit);
+  const snapped = Math.round(amount / step) * step;
+  const floor = unit && amountStep(unit) === 0.5 ? 0.5 : step;
+  return Math.max(floor, snapped);
+}
+
 export function formatAmount(amount: number): string {
-  // Thirds are how the dish table is written ("تلت كوب"), so they survive rounding.
-  if (Math.abs(amount - 1 / 3) < 0.02) return 'تلت';
-  if (Math.abs(amount - 2 / 3) < 0.02) return 'تلتين';
-  const rounded = Math.round(amount * 4) / 4;
-  if (Math.abs(rounded - 0.25) < 0.001) return 'ربع';
+  const rounded = roundAmount(amount);
   if (Math.abs(rounded - 0.5) < 0.001) return 'نص';
-  if (Math.abs(rounded - 0.75) < 0.001) return 'تلات أرباع';
   if (Number.isInteger(rounded)) return String(rounded);
-  return rounded.toFixed(2).replace(/0$/, '');
+  return rounded.toFixed(1);
 }
 
 export function formatHousehold(amount: number, unit: string): string {
   return `${formatAmount(amount)} ${unit}`.trim();
+}
+
+export function gramsForAmount(amount: number, gramsPerUnit: number): number {
+  return Math.round(roundAmount(amount) * gramsPerUnit);
 }
 
 // Chicken breast is counted the way she counts it, not weighed: one small breast is 120 g.
@@ -125,8 +140,16 @@ export function chickenLabel(grams: number): string {
 export const SPOON_OIL_GRAMS = 10;
 export const TEASPOON_OIL_GRAMS = 3.3;
 
+// Added fat is counted in whole spoons: never "1.25 ملعقة". A small amount becomes one
+// teaspoon, and the meal is rebalanced around it.
+export function oilSpoons(grams: number): { amount: number; unit: string; gramsPerUnit: number } {
+  if (grams >= 9) {
+    return { amount: Math.max(1, Math.round(grams / SPOON_OIL_GRAMS)), unit: 'ملعقة كبيرة', gramsPerUnit: SPOON_OIL_GRAMS };
+  }
+  return { amount: Math.max(1, Math.round(grams / TEASPOON_OIL_GRAMS)), unit: 'ملعقة صغيرة', gramsPerUnit: TEASPOON_OIL_GRAMS };
+}
+
 export function oilLabel(grams: number): string {
-  if (grams >= 9) return `${formatAmount(grams / SPOON_OIL_GRAMS)} ملعقة كبيرة`;
-  const teaspoons = Math.max(1, Math.round((grams / TEASPOON_OIL_GRAMS) * 4) / 4);
-  return `${formatAmount(teaspoons)} ملعقة صغيرة`;
+  const spoon = oilSpoons(grams);
+  return `${spoon.amount} ${spoon.unit}`;
 }

@@ -14,6 +14,7 @@ import {
   type Candidate, type DayTargets, type SuggestContext, type SuggestionItem,
 } from '@/suggest';
 import { CONDITION_LABELS, MEAL_LABELS, MEAL_TIMES, MEAL_ORDER } from '@/utils';
+import { SEASON_LABELS, type Season } from '@/seasons';
 
 export interface SuggestedMeal {
   name: string;
@@ -27,6 +28,8 @@ interface Props {
   targets: DayTargets | null;
   pattern: DietPattern;
   onPatternChange: (pattern: DietPattern) => void;
+  season: Season;
+  onSeasonChange: (season: Season) => void;
   conditions: ConditionId[];
   onApply: (meals: SuggestedMeal[]) => void;
   busy?: boolean;
@@ -82,7 +85,7 @@ function MacroBar({ label, actual, target, unit }: { label: string; actual: numb
   );
 }
 
-export function MealSuggestions({ targets, pattern, onPatternChange, conditions, onApply, busy }: Props) {
+export function MealSuggestions({ targets, pattern, onPatternChange, season, onSeasonChange, conditions, onApply, busy }: Props) {
   const [day, setDay] = useState<DayState | null>(null);
   const [variants, setVariants] = useState<Record<string, Candidate[]>>({});
   const [swapIndex, setSwapIndex] = useState<Record<string, number>>({});
@@ -90,7 +93,7 @@ export function MealSuggestions({ targets, pattern, onPatternChange, conditions,
   const [addSlot, setAddSlot] = useState<MealType | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const ctx: SuggestContext = useMemo(() => ({ pattern, conditions }), [pattern, conditions]);
+  const ctx: SuggestContext = useMemo(() => ({ pattern, conditions, season }), [pattern, conditions, season]);
 
   function generate() {
     if (!targets) return;
@@ -184,8 +187,21 @@ export function MealSuggestions({ targets, pattern, onPatternChange, conditions,
             {option.label}
           </button>
         ))}
+        <span className="ms-auto flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] font-semibold text-muted-foreground">الموسم:</span>
+          {(['winter', 'summer'] as Season[]).map((option) => (
+            <button
+              key={option}
+              type="button"
+              onClick={() => { onSeasonChange(option); setDay(null); }}
+              className={`rounded-full border px-3 py-1 text-[11px] font-semibold transition ${season === option ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-border bg-card text-foreground hover:bg-muted'}`}
+            >
+              {SEASON_LABELS[option]}
+            </button>
+          ))}
+        </span>
         {conditions.length > 0 && (
-          <span className="ms-auto flex flex-wrap gap-1">
+          <span className="flex flex-wrap gap-1">
             {conditions.map((condition) => (
               <Badge key={condition} tone="blue">{CONDITION_LABELS[condition]}</Badge>
             ))}

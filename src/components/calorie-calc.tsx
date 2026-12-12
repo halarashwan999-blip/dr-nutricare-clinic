@@ -31,6 +31,8 @@ interface Props {
   patient: CalcPatient;
   latestWeight: { kg: number; at: string } | null;
   onApply?: (result: CalcResult) => void;
+  // The current numbers, so the plan can be built without her pressing anything.
+  onResult?: (result: CalcResult) => void;
   applyLabel?: string;
   busy?: boolean;
 }
@@ -95,7 +97,7 @@ function Stat({ label, value, unit, hint, tone }: { label: string; value: string
   );
 }
 
-export function CalorieCalc({ patient, latestWeight, onApply, applyLabel = 'استخدمي الأرقام دي في الخطة', busy }: Props) {
+export function CalorieCalc({ patient, latestWeight, onApply, onResult, applyLabel = 'استخدمي الأرقام دي في الخطة', busy }: Props) {
   const initial = useMemo(() => initialForm(patient, latestWeight), [patient, latestWeight]);
   const [form, setForm] = useState<Form>(initial);
 
@@ -125,6 +127,10 @@ export function CalorieCalc({ patient, latestWeight, onApply, applyLabel = 'اس
     goal: form.goal,
     targetWeightKg: form.target.trim() ? Number(form.target) : null,
   }), [patient, latestWeight, form]);
+
+  useEffect(() => {
+    onResult?.(result);
+  }, [result, onResult]);
 
   // Exactly what is missing, in her words, so a dash never stands there unexplained.
   const missingCore = [

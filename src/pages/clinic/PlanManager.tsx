@@ -10,6 +10,7 @@ import { CalorieCalc } from '@/components/calorie-calc';
 import { MealSuggestions, type SuggestedMeal } from '@/components/meal-suggestions';
 import { WeekTable } from '@/components/week-table';
 import { buildWeek, type WeekDay } from '@/week';
+import { SEASON_LABELS, currentSeason, seasonLabel, type Season } from '@/seasons';
 import type { DietPattern, Macros } from '@/nutrition';
 
 interface MealDraft {
@@ -41,6 +42,9 @@ export function PlanManager({ detail, onChanged }: { detail: PatientDetail; onCh
   const [week, setWeek] = useState<WeekDay[]>([]);
   const [weekBusy, setWeekBusy] = useState(false);
   const [weekSaved, setWeekSaved] = useState(false);
+  const [season, setSeason] = useState<Season>(currentSeason());
+  const [liveTargets, setLiveTargets] = useState<Macros | null>(null);
+  const autoWeek = useRef('');
   const initialized = useRef(false);
 
   useEffect(() => {
@@ -256,13 +260,27 @@ export function PlanManager({ detail, onChanged }: { detail: PatientDetail; onCh
     }
   }
 
+  // The week builds itself from her file as soon as the calculator has numbers: she opens
+  // the patient, reviews and edits, then saves. No building from zero.
+  useEffect(() => {
+    if (!liveTargets || liveTargets.kcal == null || liveTargets.protein == null) return;
+    if (week.length > 0) return;
+    const signature = `${patient.id}:${Math.round(liveTargets.kcal)}:${pattern}:${season}:${conditions.join(',')}`;
+    if (autoWeek.current === signature) return;
+    autoWeek.current = signature;
+    setWeek(buildWeek(
+      { kcal: liveTargets.kcal, protein: liveTargets.protein, carbs: liveTargets.carbs ?? 0, fat: liveTargets.fat ?? 0 },
+      { pattern, conditions, season },
+    ));
+  }, [liveTargets, week.length, patient.id, pattern, season, conditions]);
+
   function generateWeek() {
     if (!targets) return;
     setWeekBusy(true);
     try {
       setWeek(buildWeek(
         { kcal: targets.kcal, protein: targets.protein, carbs: targets.carbs, fat: targets.fat },
-        { pattern, conditions },
+        { pattern, conditions, season },
       ));
     } finally {
       setWeekBusy(false);
@@ -275,6 +293,12 @@ export function PlanManager({ detail, onChanged }: { detail: PatientDetail; onCh
         patient={calcPatient}
         latestWeight={latestWeightVital ? { kg: latestWeightVital.weight_kg ?? 0, at: latestWeightVital.measured_at } : null}
         onApply={applyTargets}
+        onResult={(result) => setLiveTargets({
+          kcal: result.calorieTarget ?? 0,
+          protein: result.protein ?? 0,
+          carbs: result.carbs ?? 0,
+          fat: result.fat ?? 0,
+        })}
         applyLabel="استخدمي الأرقام دي كهدف للخطة"
       />
 
@@ -282,6 +306,8 @@ export function PlanManager({ detail, onChanged }: { detail: PatientDetail; onCh
         targets={targets ? { kcal: targets.kcal, protein: targets.protein, carbs: targets.carbs, fat: targets.fat } : null}
         pattern={pattern}
         onPatternChange={setPattern}
+        season={season}
+        onSeasonChange={setSeason}
         conditions={conditions}
         onApply={applySuggestedMeals}
         busy={mealsBusy}
@@ -290,6 +316,7 @@ export function PlanManager({ detail, onChanged }: { detail: PatientDetail; onCh
       {week.length > 0 ? (
         <WeekTable
           week={week}
+          season={season}
           target={targets?.kcal ?? patient.target_calories ?? 0}
           onRegenerate={generateWeek}
           onSave={current ? saveWeek : undefined}

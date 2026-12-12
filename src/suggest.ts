@@ -2,9 +2,10 @@
 // the calorie and macro targets the calculator produced.
 import type { ConditionId, MealType } from './types';
 import { DISHES, type Dish, type DishItem, type DishSlot } from './data/dishes';
-import { SPOON_OIL_GRAMS, TEASPOON_OIL_GRAMS, chickenLabel, formatHousehold, oilLabel, parseMeasure } from './measures';
+import { amountStep, chickenLabel, formatHousehold, oilLabel, oilSpoons, parseMeasure, roundAmount } from './measures';
 import { FOOD_BY_ID } from './data/foods';
 import { type DietPattern, type Macros, addMacros } from './nutrition';
+import { dishInSeason, type Season } from './seasons';
 import { MEAL_ORDER, MEAL_SHARES } from './utils';
 
 export interface SuggestionItem {
@@ -43,6 +44,8 @@ export interface SlotSuggestion {
 export interface SuggestContext {
   pattern: DietPattern;
   conditions: ConditionId[];
+  // When set, only dishes whose produce is in season are offered.
+  season?: Season;
 }
 
 export interface DayTargets {
@@ -134,21 +137,38 @@ export function itemLines(item: SuggestionItem): MealLine[] {
   return dish.items
     .filter((ingredient) => !(item.noOil && isOilFood(ingredient.food)))
     .map((ingredient) => {
-      const grams = ingredientGrams(item, ingredient);
+      const exactGrams = ingredientGrams(item, ingredient);
       // Chicken breast is counted in breasts (one small breast is 120 g), and added fat in
-      // her spoons: a tablespoon is 10 g and a teaspoon is 3.3 g.
-      const household = ingredient.food === 'f49'
-        ? { amount: grams / 120, unit: 'صدر دجاجة صغيرة', gramsPerUnit: 120 }
-        : isOilFood(ingredient.food)
-          ? (grams >= 9
-            ? { amount: grams / SPOON_OIL_GRAMS, unit: 'ملعقة كبيرة', gramsPerUnit: SPOON_OIL_GRAMS }
-            : { amount: grams / TEASPOON_OIL_GRAMS, unit: 'ملعقة صغيرة', gramsPerUnit: TEASPOON_OIL_GRAMS })
-          : parseMeasure(ingredient.measure, ingredient.grams);
+      // her spoons: a tablespoon is 10 g and a teaspoon is 3.3 g. Both keep their exact
+      // grams; every other amount is rounded to something a person can measure.
+      if (ingredient.food === 'f49') {
+        return {
+          foodId: ingredient.food,
+          name: FOOD_BY_ID[ingredient.food]?.ar ?? ingredient.food,
+          grams: exactGrams,
+          amount: exactGrams / 120,
+          unit: 'صدر دجاجة صغيرة',
+          gramsPerUnit: 120,
+        };
+      }
+      if (isOilFood(ingredient.food)) {
+        const spoon = oilSpoons(exactGrams);
+        return {
+          foodId: ingredient.food,
+          name: FOOD_BY_ID[ingredient.food]?.ar ?? ingredient.food,
+          grams: Math.round(spoon.amount * spoon.gramsPerUnit),
+          amount: spoon.amount,
+          unit: spoon.unit,
+          gramsPerUnit: spoon.gramsPerUnit,
+        };
+      }
+      const household = parseMeasure(ingredient.measure, ingredient.grams);
+      const amount = roundAmount(household.gramsPerUnit > 0 ? exactGrams / household.gramsPerUnit : 0, household.unit);
       return {
         foodId: ingredient.food,
         name: FOOD_BY_ID[ingredient.food]?.ar ?? ingredient.food,
-        grams,
-        amount: household.gramsPerUnit > 0 ? grams / household.gramsPerUnit : 0,
+        grams: Math.round(amount * household.gramsPerUnit),
+        amount,
         unit: household.unit,
         gramsPerUnit: household.gramsPerUnit,
       };
@@ -166,9 +186,23 @@ export function withLineAmount(item: SuggestionItem, foodId: string, amount: num
   return { ...item, multiplier: 1, overrides };
 }
 
+// The numbers follow the amounts the patient actually reads, not the raw recipe grams.
 export function itemMacros(item: SuggestionItem): Macros {
   const dish = DISHES.find((entry) => entry.id === item.dishId);
-  return dish ? dishMacros(dish, item.multiplier, item.noOil, item.overrides) : { kcal: 0, protein: 0, carbs: 0, fat: 0 };
+  if (!dish) return { kcal: 0, protein: 0, carbs: 0, fat: 0 };
+  return addMacros(itemLines(item).map((line) => {
+    const food = FOOD_BY_ID[line.foodId];
+    const factor = line.grams / 100;
+    return {
+      kcal: food.kcal * factor,
+      protein: food.protein * factor,
+      carbs: food.carbs * factor,
+      fat: food.fat * factor,
+      fiber: food.fiber * factor,
+      sodium: food.sodium * factor,
+      potassium: food.potassium * factor,
+    };
+  }));
 }
 
 // The four patterns that are pre-tagged on every dish.
@@ -240,6 +274,7 @@ export function allowedDishes(slot: MealType, ctx: SuggestContext): Dish[] {
   const kind = SLOT_KIND[slot];
   return DISHES.filter((dish) => {
     if (!dish.slots.includes(kind) || !isAllowed(dish, ctx)) return false;
+    if (ctx.season && !dishInSeason(dish, ctx.season)) return false;
     // Her rule for the evening meal: nothing from the butcher or the poultry, except the
     // homemade shawarma she asked to keep there.
     if (slot === 'dinner' && hasDinnerMeat(dish) && !dish.name.includes('شاورما')) return false;
@@ -389,6 +424,14 @@ export function planLines(items: SuggestionItem[], options: PlanLineOptions = {}
       lines.push({ text: `${dish.name} ${pieces}`, grams: dishGrams(dish, item.multiplier, item.noOil, item.overrides) });
       continue;
     }
+    // A green salad is served in spoons, six or ten, not as a bowl.
+    if (dish.name.includes('سلطة')) {
+      const recipeGrams = dishGrams(dish, 1, item.noOil, item.overrides);
+      const grams = dishGrams(dish, item.multiplier, item.noOil, item.overrides);
+      const spoons = Math.max(6, Math.min(10, Math.round((grams / recipeGrams) * 10)));
+      lines.push({ text: `${dish.name} ${spoons} ملاعق`, grams });
+      continue;
+    }
     for (const line of itemLines(item)) {
       const grams = Math.round(line.grams);
       if (grams <= 0) continue;
@@ -424,6 +467,45 @@ export function fitMultiplier(items: SuggestionItem[], target: DayTargets): numb
     if (value < bestScore) { bestScore = value; best = multiplier; }
   }
   return best;
+}
+
+// After rounding, the meal can drift off its target. The starchy line is the flexible one,
+// so it moves by one measure step until the meal is back on target.
+const STARCH = new Set(['f01', 'f02', 'f03', 'f04', 'f05', 'f06', 'f07', 'f28', 'f29']);
+
+export function balanceSlot(items: SuggestionItem[], target: DayTargets): SuggestionItem[] {
+  let current = items;
+  for (let pass = 0; pass < 16; pass += 1) {
+    const macros = addMacros(current.map(itemMacros));
+    const delta = target.kcal - macros.kcal;
+    if (Math.abs(delta) <= 25) break;
+
+    interface Move { index: number; foodId: string; step: number; perStep: number; starch: boolean }
+    const moves: Move[] = [];
+    current.forEach((item, index) => {
+      for (const line of itemLines(item)) {
+        const step = amountStep(line.unit);
+        const perStep = (line.gramsPerUnit * step * (FOOD_BY_ID[line.foodId]?.kcal ?? 0)) / 100;
+        if (perStep <= 0) continue;
+        if (delta < 0 && line.amount - step < step) continue;
+        moves.push({ index, foodId: line.foodId, step, perStep, starch: STARCH.has(line.foodId) });
+      }
+    });
+    if (moves.length === 0) break;
+    // Prefer moving the starch, and among those the one closest to a single measure step.
+    const starches = moves.filter((move) => move.starch);
+    const pool = starches.length > 0 ? starches : moves;
+    const chosen = pool.reduce((best, move) => (move.perStep < best.perStep ? move : best), pool[0]);
+
+    const item = current[chosen.index];
+    const line = itemLines(item).find((entry) => entry.foodId === chosen.foodId);
+    if (!line) break;
+    const direction = delta > 0 ? chosen.step : -chosen.step;
+    current = current.map((entry, index) => index === chosen.index
+      ? withLineAmount(entry, chosen.foodId, line.amount + direction)
+      : entry);
+  }
+  return current;
 }
 
 export function fitSlot(items: SuggestionItem[], target: DayTargets): SuggestionItem[] {

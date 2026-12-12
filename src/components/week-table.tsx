@@ -2,6 +2,7 @@ import { CalendarDays } from 'lucide-react';
 import { Badge, SectionCard } from '@/components/ui-kit';
 import { Button } from '@/components/ui/button';
 import { weekDayCalories, type WeekDay } from '@/week';
+import { seasonLabel, type Season } from '@/seasons';
 
 // The week as a table: a row per day, a column per meal, with the alternatives under each.
 // Shared by the dietitian's plan page and the patient's approved plan.
@@ -52,6 +53,7 @@ export function WeekGrid({ week, showAlternatives = true }: { week: WeekDay[]; s
 export function WeekTable({
   week,
   target,
+  season,
   onRegenerate,
   onSave,
   busy,
@@ -59,6 +61,7 @@ export function WeekTable({
 }: {
   week: WeekDay[];
   target: number;
+  season?: Season;
   onRegenerate?: () => void;
   onSave?: () => void;
   busy?: boolean;
@@ -69,7 +72,7 @@ export function WeekTable({
     <SectionCard
       title={<span className="inline-flex items-center gap-2"><CalendarDays className="size-4 text-primary" /> الخطة الأسبوعية</span>}
       description="سبعة أيام، كل يوم خمس وجبات، وتحت كل وجبة بديلين. الكميات محسوبة على الهدف اليومي."
-      action={<Badge tone={saved ? 'green' : 'slate'}>{week.length} أيام · متوسط {average} من {Math.round(target)} سعرة{saved ? ' · محفوظة' : ''}</Badge>}
+      action={<Badge tone={saved ? 'green' : 'slate'}>{week.length} أيام · متوسط {average} من {Math.round(target)} سعرة{saved ? ' · محفوظة' : ''}{season ? ` · ${seasonLabel(season)}` : ''}</Badge>}
     >
       <WeekGrid week={week} />
       {(onRegenerate || onSave) && (
