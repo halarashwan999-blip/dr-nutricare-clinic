@@ -6,6 +6,7 @@ import { Alert, Badge, EmptyState, LoadingBlock, SectionCard, Spinner } from '@/
 import { Button } from '@/components/ui/button';
 import { MeasureHint, MeasureSketch } from '@/components/measure-sketch';
 import { TrendChart } from '@/components/TrendChart';
+import { WeekGrid } from '@/components/week-table';
 import { downloadPlanPdf } from '@/lib/plan-pdf';
 import { InbodyUpload } from '@/components/inbody-upload';
 import { PatientQuestions } from '@/pages/patient/Questions';
@@ -117,6 +118,27 @@ export function PatientHome() {
                 </div>
               ))}
             </div>
+            {(approved.content?.week ?? []).length > 0 && (
+              <div>
+                <p className="mb-1 text-xs font-bold">خطة الأسبوع</p>
+                <WeekGrid
+                  week={(approved.content.week ?? []).map((day) => ({
+                    day: day.day,
+                    meals: day.meals.map((meal) => ({
+                      slot: 'breakfast' as const,
+                      name: meal.name,
+                      time: meal.time ?? '',
+                      calories: meal.calories ?? 0,
+                      items: (meal.items ?? []).map((item) => ({ text: item.text, grams: item.grams ?? 0 })),
+                      alternatives: (meal.alternatives ?? []).map((alt) => ({
+                        calories: alt.calories ?? 0,
+                        items: (alt.items ?? []).map((item) => ({ text: item.text, grams: item.grams ?? 0 })),
+                      })),
+                    })),
+                  }))}
+                />
+              </div>
+            )}
             {approved.notes && <p className="rounded-xl bg-muted/60 px-3 py-2 text-[12px] leading-6">{approved.notes}</p>}
             <PdfButton plan={approved} patientName={user.name} />
           </div>

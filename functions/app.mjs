@@ -258,12 +258,27 @@ function readMeals(value) {
       })
       .filter(Boolean);
     if (items.length > 15) fail('invalid_input');
+    const alternatives = (Array.isArray(meal.alternatives) ? meal.alternatives : []).slice(0, 4).map((alt) => {
+      if (!alt || typeof alt !== 'object') fail('invalid_input');
+      const altItems = (Array.isArray(alt.items) ? alt.items : [])
+        .map((item) => {
+          const text = typeof item === 'string' ? item.trim() : (typeof item?.text === 'string' ? item.text.trim() : '');
+          if (!text) return null;
+          const grams = item?.grams == null ? null : Number(item.grams);
+          if (grams != null && (!Number.isFinite(grams) || grams < 0 || grams > 3000)) fail('invalid_input');
+          return { text: readText(text, 1, 140), grams: grams == null ? null : Math.round(grams) };
+        })
+        .filter(Boolean);
+      if (altItems.length > 15) fail('invalid_input');
+      return { items: altItems, calories: readInt(alt.calories, 0, 3000, { nullable: true }) };
+    });
     return {
       name: readText(meal.name, 1, 60),
       time: readText(meal.time, 1, 20, { nullable: true }),
       items: items.map((item) => ({ text: readText(item.text, 1, 140), grams: item.grams })),
       calories: readInt(meal.calories, 0, 3000, { nullable: true }),
       macros: readMacros(meal.macros),
+      alternatives,
     };
   });
 }
@@ -281,7 +296,18 @@ function readPlanContent(value) {
     guidelines: readList(value.guidelines),
     avoid: readList(value.avoid),
     targets: readTargets(value.targets),
+    week: readWeek(value.week),
   };
+}
+
+// A week is up to seven days, each with its own meals.
+function readWeek(value) {
+  if (value == null) return [];
+  if (!Array.isArray(value) || value.length > 7) fail('invalid_input');
+  return value.map((day) => {
+    if (!day || typeof day !== 'object') fail('invalid_input');
+    return { day: readText(day.day, 1, 20), meals: readMeals(day.meals) };
+  });
 }
 
 function planFromTemplate(condition, conditions = []) {
@@ -315,6 +341,7 @@ function normalizePlan(row) {
       guidelines: Array.isArray(content.guidelines) ? content.guidelines : [],
       avoid: Array.isArray(content.avoid) ? content.avoid : [],
       targets: content.targets ?? null,
+      week: Array.isArray(content.week) ? content.week : [],
     },
     notes: row.notes ?? null,
     status: row.status ?? (row.published_at ? 'published' : 'draft'),
@@ -1513,7 +1540,8 @@ export function application({ db }) {
     const found = rows(await db.from('plans').select('id,user_id,content')
       .eq('id', planId).eq('user_id', patientId).limit(1));
     if (found.length !== 1) fail('not_found', 404);
-    const body = await readJson(request);
+    // A full week of meals with alternatives is a big body; the default cap is too small.
+    const body = await readJson(request, 512_000);
     const meals = readMeals(body?.meals);
     let content = found[0].content;
     if (typeof content === 'string') {
@@ -1524,6 +1552,8 @@ export function application({ db }) {
       guidelines: Array.isArray(content?.guidelines) ? content.guidelines : [],
       avoid: Array.isArray(content?.avoid) ? content.avoid : [],
       targets: content?.targets ?? null,
+      // The weekly table travels with the meals; leaving it out keeps what is stored.
+      week: body?.week === undefined ? (Array.isArray(content?.week) ? content.week : []) : readWeek(body.week),
     };
     const updated = rows(await db.from('plans').update({ content: next }).eq('id', planId)
       .select('id,condition,title,target_calories,content,notes,active,status,published_at,created_at'));

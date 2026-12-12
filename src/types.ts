@@ -122,12 +122,19 @@ export interface PlanItem {
   grams?: number | null;
 }
 
+export interface PlanAlternative {
+  items: PlanItem[];
+  calories?: number;
+}
+
 export interface PlanMeal {
   name: string;
   items: PlanItem[];
   calories?: number;
   time?: string | null;
   macros?: PlanMacros | null;
+  // Swap options for the same meal, with their own amounts.
+  alternatives?: PlanAlternative[];
 }
 
 // The day's numbers from the calculator, kept with the plan so the suggestions
@@ -141,11 +148,18 @@ export interface PlanTargets {
   pattern: 'normal' | 'dash' | 'mediterranean' | 'vegetarian' | null;
 }
 
+export interface PlanDay {
+  day: string;
+  meals: PlanMeal[];
+}
+
 export interface PlanContent {
   meals: PlanMeal[];
   guidelines: string[];
   avoid: string[];
   targets?: PlanTargets | null;
+  // A full week: one entry per day, each with its own meals and alternatives.
+  week?: PlanDay[];
 }
 
 export interface Plan {

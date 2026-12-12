@@ -8,6 +8,8 @@ import { CONDITION_LABELS, fmtDate, fmtDateTime } from '@/utils';
 import type { PatientDetail, Plan, PlanItem } from '@/types';
 import { CalorieCalc } from '@/components/calorie-calc';
 import { MealSuggestions, type SuggestedMeal } from '@/components/meal-suggestions';
+import { WeekTable } from '@/components/week-table';
+import { buildWeek, type WeekDay } from '@/week';
 import type { DietPattern, Macros } from '@/nutrition';
 
 interface MealDraft {
@@ -36,6 +38,9 @@ export function PlanManager({ detail, onChanged }: { detail: PatientDetail; onCh
   const [targets, setTargets] = useState<Macros | null>(null);
   const [pattern, setPattern] = useState<DietPattern>('normal');
   const [showMacros, setShowMacros] = useState(false);
+  const [week, setWeek] = useState<WeekDay[]>([]);
+  const [weekBusy, setWeekBusy] = useState(false);
+  const [weekSaved, setWeekSaved] = useState(false);
   const initialized = useRef(false);
 
   useEffect(() => {
@@ -56,6 +61,26 @@ export function PlanManager({ detail, onChanged }: { detail: PatientDetail; onCh
   const history = detail.plan_history ?? [];
   const current = detail.plan;
   const currentId = current?.id ?? '';
+
+  // A saved week comes back as it was stored, alternatives and all.
+  useEffect(() => {
+    const stored = current?.content.week ?? [];
+    setWeek(stored.map((day) => ({
+      day: day.day,
+      meals: day.meals.map((meal) => ({
+        slot: 'breakfast' as const,
+        name: meal.name,
+        time: meal.time ?? '',
+        calories: meal.calories ?? 0,
+        items: (meal.items ?? []).map((item) => ({ text: item.text, grams: item.grams ?? 0 })),
+        alternatives: (meal.alternatives ?? []).map((alt) => ({
+          calories: alt.calories ?? 0,
+          items: (alt.items ?? []).map((item) => ({ text: item.text, grams: item.grams ?? 0 })),
+        })),
+      })),
+    })));
+    setWeekSaved(stored.length > 0);
+  }, [currentId]);
 
   useEffect(() => {
     if (!current) { setMealDraft([]); return; }
@@ -192,6 +217,58 @@ export function PlanManager({ detail, onChanged }: { detail: PatientDetail; onCh
     setNotice('الوجبات اتحولت لمسودة الخطة. راجعيها واحفظيها.');
   }
 
+  async function saveWeek() {
+    if (!current || week.length === 0) return;
+    setError(null);
+    setWeekBusy(true);
+    try {
+      const result = await api<{ message?: string }>(`/api/admin/patients/${patient.id}/plans/${current.id}/meals`, {
+        method: 'PATCH',
+        body: {
+          meals: mealDraft.map((meal) => ({
+            name: meal.name,
+            time: meal.time.trim() ? meal.time.trim() : null,
+            calories: meal.calories.trim() === '' ? null : Number(meal.calories),
+            items: meal.items.map((item) => ({ text: item.text, grams: item.grams ?? null })),
+          })),
+          week: week.map((day) => ({
+            day: day.day,
+            meals: day.meals.map((meal) => ({
+              name: meal.name,
+              time: meal.time || null,
+              calories: meal.calories,
+              items: meal.items.map((item) => ({ text: item.text, grams: item.grams })),
+              alternatives: meal.alternatives.map((alt) => ({
+                calories: alt.calories,
+                items: alt.items.map((item) => ({ text: item.text, grams: item.grams })),
+              })),
+            })),
+          })),
+        },
+      });
+      setWeekSaved(true);
+      setNotice(result.message ?? 'تم حفظ الأسبوع في الخطة.');
+      onChanged();
+    } catch (reason) {
+      setError(errorMessage(reason));
+    } finally {
+      setWeekBusy(false);
+    }
+  }
+
+  function generateWeek() {
+    if (!targets) return;
+    setWeekBusy(true);
+    try {
+      setWeek(buildWeek(
+        { kcal: targets.kcal, protein: targets.protein, carbs: targets.carbs, fat: targets.fat },
+        { pattern, conditions },
+      ));
+    } finally {
+      setWeekBusy(false);
+    }
+  }
+
   return (
     <div className="space-y-4">
       <CalorieCalc
@@ -209,6 +286,36 @@ export function PlanManager({ detail, onChanged }: { detail: PatientDetail; onCh
         onApply={applySuggestedMeals}
         busy={mealsBusy}
       />
+
+      {week.length > 0 ? (
+        <WeekTable
+          week={week}
+          target={targets?.kcal ?? patient.target_calories ?? 0}
+          onRegenerate={generateWeek}
+          onSave={current ? saveWeek : undefined}
+          busy={weekBusy}
+          saved={weekSaved}
+        />
+      ) : (
+        <SectionCard
+          title="الخطة الأسبوعية"
+          description="سبعة أيام بوجباتها وبدايلها، الكميات محسوبة على نفس هدف اليوم."
+          action={<Badge tone="blue">جديد</Badge>}
+        >
+          {targets ? (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[11px] leading-5 text-muted-foreground">
+                الهدف {Math.round(targets.kcal)} سعرة · بروتين {Math.round(targets.protein)} جم · كارب {Math.round(targets.carbs)} جم · دهون {Math.round(targets.fat)} جم.
+              </p>
+              <Button type="button" size="sm" className="rounded-full" onClick={generateWeek} disabled={weekBusy}>
+                اقترحي أسبوع كامل
+              </Button>
+            </div>
+          ) : (
+            <p className="text-[11px] text-muted-foreground">احسبي السعرات والماكروز من الحاسبة فوق الأول، وبعدين اقترحي الأسبوع.</p>
+          )}
+        </SectionCard>
+      )}
 
       <SectionCard
         title="الخطة الغذائية"
@@ -231,11 +338,23 @@ export function PlanManager({ detail, onChanged }: { detail: PatientDetail; onCh
               <Badge tone={current.status === 'published' ? 'green' : 'amber'}>{current.status === 'published' ? 'مرسلة للمريض' : 'لم تُرسل بعد'}</Badge>
             </div>
             {current.notes && <p className="mt-2 rounded-xl bg-amber-50/70 px-3 py-2 text-[11px] leading-5 text-amber-950">ملاحظات: {current.notes}</p>}
+            {/* Every line with its amount, so the plan she approved reads the same here. */}
             <ul className="mt-3 grid gap-1.5 sm:grid-cols-2">
-              {current.content.meals.slice(0, 4).map((meal, index) => (
+              {current.content.meals.map((meal, index) => (
                 <li key={`${meal.name}-${index}`} className="rounded-lg bg-muted/60 px-2.5 py-1.5 text-[11px]">
-                  <span className="font-semibold">{meal.name}</span>
-                  {meal.calories ? <span className="text-muted-foreground"> · {meal.calories} سعرة</span> : null}
+                  <p>
+                    <span className="font-semibold">{meal.name}</span>
+                    {meal.time ? <span className="text-muted-foreground"> · {meal.time}</span> : null}
+                    {meal.calories ? <span className="text-muted-foreground"> · {meal.calories} سعرة</span> : null}
+                  </p>
+                  <ul className="mt-0.5 space-y-0.5">
+                    {(meal.items ?? []).map((item, itemIndex) => (
+                      <li key={itemIndex} className="text-[11px] leading-5 text-muted-foreground">
+                        {item.text}
+                        {item.grams != null ? <span className="text-[10px]"> · {item.grams} جم</span> : null}
+                      </li>
+                    ))}
+                  </ul>
                 </li>
               ))}
             </ul>
@@ -296,7 +415,7 @@ export function PlanManager({ detail, onChanged }: { detail: PatientDetail; onCh
                     />
                   </div>
                 </div>
-                <label htmlFor={'meal-items-' + index} className="mt-2 block text-[11px] font-semibold">المقادير</label>
+                <label htmlFor={'meal-items-' + index} className="mt-2 block text-[11px] font-semibold">المقادير (كل سطر فيه الكمية المحسوبة والجرامات جنبه)</label>
                 <textarea
                   id={'meal-items-' + index}
                   className="input-base mt-1 min-h-20 resize-y py-2 text-xs leading-6"
@@ -310,6 +429,13 @@ export function PlanManager({ detail, onChanged }: { detail: PatientDetail; onCh
                   })}
                   rows={Math.max(3, meal.items.length + 1)}
                 />
+                {meal.items.some((item) => item.grams != null) && (
+                  <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-muted-foreground">
+                    {meal.items.filter((item) => item.grams != null).map((item, itemIndex) => (
+                      <span key={itemIndex}>{item.text}: <b className="font-semibold">{item.grams} جم</b></span>
+                    ))}
+                  </p>
+                )}
               </div>
             ))}
           </div>
