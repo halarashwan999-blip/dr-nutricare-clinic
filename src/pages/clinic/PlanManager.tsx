@@ -8,6 +8,8 @@ import { CONDITION_LABELS, fmtDate, fmtDateTime } from '@/utils';
 import type { PatientDetail, Plan, PlanItem } from '@/types';
 import { CalorieCalc } from '@/components/calorie-calc';
 import { MealSuggestions, type SuggestedMeal } from '@/components/meal-suggestions';
+import { WeekTable } from '@/components/week-table';
+import { buildWeek, type WeekDay } from '@/week';
 import type { DietPattern, Macros } from '@/nutrition';
 
 interface MealDraft {
@@ -36,6 +38,8 @@ export function PlanManager({ detail, onChanged }: { detail: PatientDetail; onCh
   const [targets, setTargets] = useState<Macros | null>(null);
   const [pattern, setPattern] = useState<DietPattern>('normal');
   const [showMacros, setShowMacros] = useState(false);
+  const [week, setWeek] = useState<WeekDay[]>([]);
+  const [weekBusy, setWeekBusy] = useState(false);
   const initialized = useRef(false);
 
   useEffect(() => {
@@ -192,6 +196,19 @@ export function PlanManager({ detail, onChanged }: { detail: PatientDetail; onCh
     setNotice('الوجبات اتحولت لمسودة الخطة. راجعيها واحفظيها.');
   }
 
+  function generateWeek() {
+    if (!targets) return;
+    setWeekBusy(true);
+    try {
+      setWeek(buildWeek(
+        { kcal: targets.kcal, protein: targets.protein, carbs: targets.carbs, fat: targets.fat },
+        { pattern, conditions },
+      ));
+    } finally {
+      setWeekBusy(false);
+    }
+  }
+
   return (
     <div className="space-y-4">
       <CalorieCalc
@@ -209,6 +226,29 @@ export function PlanManager({ detail, onChanged }: { detail: PatientDetail; onCh
         onApply={applySuggestedMeals}
         busy={mealsBusy}
       />
+
+      {week.length > 0 ? (
+        <WeekTable week={week} target={targets?.kcal ?? patient.target_calories ?? 0} onRegenerate={generateWeek} busy={weekBusy} />
+      ) : (
+        <SectionCard
+          title="الخطة الأسبوعية"
+          description="سبعة أيام بوجباتها وبدايلها، الكميات محسوبة على نفس هدف اليوم."
+          action={<Badge tone="blue">جديد</Badge>}
+        >
+          {targets ? (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[11px] leading-5 text-muted-foreground">
+                الهدف {Math.round(targets.kcal)} سعرة · بروتين {Math.round(targets.protein)} جم · كارب {Math.round(targets.carbs)} جم · دهون {Math.round(targets.fat)} جم.
+              </p>
+              <Button type="button" size="sm" className="rounded-full" onClick={generateWeek} disabled={weekBusy}>
+                اقترحي أسبوع كامل
+              </Button>
+            </div>
+          ) : (
+            <p className="text-[11px] text-muted-foreground">احسبي السعرات والماكروز من الحاسبة فوق الأول، وبعدين اقترحي الأسبوع.</p>
+          )}
+        </SectionCard>
+      )}
 
       <SectionCard
         title="الخطة الغذائية"
