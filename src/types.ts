@@ -141,11 +141,18 @@ export interface PlanTargets {
   pattern: 'normal' | 'dash' | 'mediterranean' | 'vegetarian' | null;
 }
 
+export interface PlanDay {
+  day: string;
+  meals: PlanMeal[];
+}
+
 export interface PlanContent {
   meals: PlanMeal[];
   guidelines: string[];
   avoid: string[];
   targets?: PlanTargets | null;
+  // A full week: one entry per day, each with its own meals and alternatives.
+  week?: PlanDay[];
 }
 
 export interface Plan {

@@ -281,7 +281,18 @@ function readPlanContent(value) {
     guidelines: readList(value.guidelines),
     avoid: readList(value.avoid),
     targets: readTargets(value.targets),
+    week: readWeek(value.week),
   };
+}
+
+// A week is up to seven days, each with its own meals.
+function readWeek(value) {
+  if (value == null) return [];
+  if (!Array.isArray(value) || value.length > 7) fail('invalid_input');
+  return value.map((day) => {
+    if (!day || typeof day !== 'object') fail('invalid_input');
+    return { day: readText(day.day, 1, 20), meals: readMeals(day.meals) };
+  });
 }
 
 function planFromTemplate(condition, conditions = []) {
@@ -315,6 +326,7 @@ function normalizePlan(row) {
       guidelines: Array.isArray(content.guidelines) ? content.guidelines : [],
       avoid: Array.isArray(content.avoid) ? content.avoid : [],
       targets: content.targets ?? null,
+      week: Array.isArray(content.week) ? content.week : [],
     },
     notes: row.notes ?? null,
     status: row.status ?? (row.published_at ? 'published' : 'draft'),
