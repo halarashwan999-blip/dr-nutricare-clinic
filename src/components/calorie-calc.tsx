@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Calculator, Info, Sparkles } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Calculator, Info, RotateCcw, Sparkles } from 'lucide-react';
 import { Alert, Badge, SectionCard } from '@/components/ui-kit';
 import { Button } from '@/components/ui/button';
 import {
@@ -8,12 +8,22 @@ import {
 } from '@/nutrition';
 import { fmtDate } from '@/utils';
 
+// Everything here comes from the patient's own file: the profile fields she filled in
+// plus her newest measurement. The dietitian can still change any of it for this
+// calculation, and the numbers follow immediately.
 export interface CalcPatient {
   name: string;
   sex: 'male' | 'female' | null;
   age: number | null;
   heightCm: number | null;
   waistCm: number | null;
+  waistAt?: string | null;
+  neckCm: number | null;
+  neckAt?: string | null;
+  hipCm: number | null;
+  hipAt?: string | null;
+  activity: string | null;
+  goal: string | null;
   targetWeightKg: number | null;
 }
 
@@ -32,6 +42,42 @@ const toneClass: Record<string, string> = {
   slate: 'text-muted-foreground',
 };
 
+const isActivity = (value: string | null): value is ActivityId =>
+  ACTIVITY_LEVELS.some((item) => item.id === value);
+const isGoal = (value: string | null): value is GoalId =>
+  GOAL_OPTIONS.some((item) => item.id === value);
+
+interface Form {
+  activity: ActivityId;
+  goal: GoalId;
+  neck: string;
+  hip: string;
+  target: string;
+  sex: 'male' | 'female' | '';
+  age: string;
+}
+
+function initialForm(patient: CalcPatient, latestWeight: Props['latestWeight']): Form {
+  let goal: GoalId = 'maintain';
+  if (isGoal(patient.goal)) goal = patient.goal;
+  else if (patient.targetWeightKg && latestWeight && patient.targetWeightKg < latestWeight.kg) goal = 'lose_half';
+  else if (patient.targetWeightKg && latestWeight && patient.targetWeightKg > latestWeight.kg) goal = 'gain_quarter';
+  return {
+    activity: isActivity(patient.activity) ? patient.activity : 'sedentary',
+    goal,
+    neck: patient.neckCm != null ? String(patient.neckCm) : '',
+    hip: patient.hipCm != null ? String(patient.hipCm) : '',
+    target: patient.targetWeightKg != null ? String(patient.targetWeightKg) : '',
+    sex: patient.sex ?? '',
+    age: patient.age != null ? String(patient.age) : '',
+  };
+}
+
+function sourceHint(value: number | null, at?: string | null): string {
+  if (value == null) return 'مش مسجل في الملف';
+  return at ? `من قياس ${fmtDate(at)}` : 'من ملف المريضة';
+}
+
 function Stat({ label, value, unit, hint, tone }: { label: string; value: string | number | null; unit?: string; hint?: string; tone?: string }) {
   return (
     <div className="rounded-xl border border-border/70 bg-card px-3 py-2.5">
@@ -46,85 +92,140 @@ function Stat({ label, value, unit, hint, tone }: { label: string; value: string
 }
 
 export function CalorieCalc({ patient, latestWeight, onApply, applyLabel = 'استخدمي الأرقام دي في الخطة', busy }: Props) {
-  const [activity, setActivity] = useState<ActivityId>('sedentary');
-  const [goal, setGoal] = useState<GoalId>(() => {
-    if (patient.targetWeightKg && latestWeight && patient.targetWeightKg < latestWeight.kg) return 'lose_half';
-    if (patient.targetWeightKg && latestWeight && patient.targetWeightKg > latestWeight.kg) return 'gain_quarter';
-    return 'maintain';
-  });
-  const [neck, setNeck] = useState('');
-  const [hip, setHip] = useState('');
-  const [targetWeight, setTargetWeight] = useState(patient.targetWeightKg ? String(patient.targetWeightKg) : '');
+  const initial = useMemo(() => initialForm(patient, latestWeight), [patient, latestWeight]);
+  const [form, setForm] = useState<Form>(initial);
+
+  // The patient's file can arrive or change after the first render (a new measurement,
+  // an edited profile), so the fields follow it until the dietitian edits them herself.
+  useEffect(() => { setForm(initial); }, [initial]);
+
+  const edited = form.activity !== initial.activity
+    || form.goal !== initial.goal
+    || form.neck !== initial.neck
+    || form.hip !== initial.hip
+    || form.target !== initial.target
+    || form.sex !== initial.sex
+    || form.age !== initial.age;
 
   const result = useMemo(() => calculateNutrition({
-    sex: patient.sex,
-    age: patient.age,
+    sex: form.sex === '' ? null : form.sex,
+    age: form.age.trim() ? Number(form.age) : null,
     heightCm: patient.heightCm,
     weightKg: latestWeight?.kg ?? null,
     waistCm: patient.waistCm,
-    neckCm: neck.trim() ? Number(neck) : null,
-    hipCm: hip.trim() ? Number(hip) : null,
-    activity,
-    goal,
-    targetWeightKg: targetWeight.trim() ? Number(targetWeight) : null,
-  }), [patient, latestWeight, neck, hip, activity, goal, targetWeight]);
+    neckCm: form.neck.trim() ? Number(form.neck) : null,
+    hipCm: form.hip.trim() ? Number(form.hip) : null,
+    activity: form.activity,
+    goal: form.goal,
+    targetWeightKg: form.target.trim() ? Number(form.target) : null,
+  }), [patient, latestWeight, form]);
 
   const missingWeight = !latestWeight;
   const missingHeight = !patient.heightCm;
+  const missingBody = !form.sex || !form.age.trim();
+  const set = (patch: Partial<Form>) => setForm((prev) => ({ ...prev, ...patch }));
+
+  const fromFile = [
+    latestWeight ? `الوزن ${latestWeight.kg} كجم (قياس ${fmtDate(latestWeight.at)})` : null,
+    patient.heightCm ? `الطول ${patient.heightCm} سم` : null,
+    patient.age ? `السن ${patient.age}` : null,
+    patient.sex ? (patient.sex === 'female' ? 'أنثى' : 'ذكر') : null,
+    patient.waistCm != null ? `الوسط ${patient.waistCm} سم` : null,
+  ].filter(Boolean).join(' · ');
 
   return (
     <SectionCard
       title={<span className="inline-flex items-center gap-2"><Calculator className="size-4 text-primary" /> حاسبة السعرات والماكروز</span>}
-      description="بتقرا الطول والوزن والسن المسجلين، وتطلع نفس أرقام ملف الإكسيل بالظبط."
+      description="بتتقرا من ملف المريضة أوتوماتيك: الوزن والطول والسن والجنس والوسط والرقبة والأرداف والنشاط والهدف. عدّلي أي رقم لو حبتي."
       action={<Badge tone="slate">Mifflin-St Jeor · US Navy</Badge>}
     >
-      {(missingWeight || missingHeight) && (
+      {(missingWeight || missingHeight || missingBody) && (
         <div className="mb-3">
           <Alert tone="amber">
             {missingHeight ? 'الطول مش مسجل في الملف. ' : ''}
-            {missingWeight ? 'مفيش وزن مسجل في القياسات.' : ''}
-            {' '}كمّلي البيانات الأول عشان الحاسبة تشتغل.
+            {missingWeight ? 'مفيش وزن مسجل في القياسات. ' : ''}
+            {missingBody ? 'الجنس أو السن مش مسجلين، وBMR وTDEE محتاجينهم. ' : ''}
+            كمّليهم تحت أو من ملف المريضة.
           </Alert>
         </div>
+      )}
+
+      {fromFile && (
+        <p className="mb-3 rounded-xl bg-muted/40 px-3 py-2 text-[11px] leading-5 text-muted-foreground">
+          الأرقام دي جاية من ملف {patient.name}: {fromFile}
+        </p>
       )}
 
       <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <div>
           <label htmlFor="calc-activity" className="mb-1 block text-[11px] font-semibold">مستوى النشاط</label>
-          <select id="calc-activity" className="input-base" value={activity} onChange={(event) => setActivity(event.target.value as ActivityId)}>
+          <select id="calc-activity" className="input-base" value={form.activity} onChange={(event) => set({ activity: event.target.value as ActivityId })}>
             {ACTIVITY_LEVELS.map((item) => (
               <option key={item.id} value={item.id}>{item.label}</option>
             ))}
           </select>
+          <p className="mt-0.5 text-[10px] leading-4 text-muted-foreground">
+            {patient.activity ? 'من ملف المريضة' : 'مش مسجل — اختاري'}
+          </p>
         </div>
         <div>
           <label htmlFor="calc-goal" className="mb-1 block text-[11px] font-semibold">الهدف</label>
-          <select id="calc-goal" className="input-base" value={goal} onChange={(event) => setGoal(event.target.value as GoalId)}>
+          <select id="calc-goal" className="input-base" value={form.goal} onChange={(event) => set({ goal: event.target.value as GoalId })}>
             {GOAL_OPTIONS.map((item) => (
               <option key={item.id} value={item.id}>{item.label}</option>
             ))}
           </select>
+          <p className="mt-0.5 text-[10px] leading-4 text-muted-foreground">
+            {patient.goal ? 'من ملف المريضة' : 'مش مسجل — مقترح من الوزن المستهدف'}
+          </p>
         </div>
         <div>
-          <label htmlFor="calc-target" className="mb-1 block text-[11px] font-semibold">الوزن المستهدف (اختياري)</label>
-          <input id="calc-target" className="input-base" inputMode="decimal" value={targetWeight} onChange={(event) => setTargetWeight(event.target.value)} placeholder="كجم" />
+          <label htmlFor="calc-sex" className="mb-1 block text-[11px] font-semibold">الجنس</label>
+          <select id="calc-sex" className="input-base" value={form.sex} onChange={(event) => set({ sex: event.target.value as Form['sex'] })}>
+            <option value="">اختاري</option>
+            <option value="female">أنثى</option>
+            <option value="male">ذكر</option>
+          </select>
+          <p className="mt-0.5 text-[10px] leading-4 text-muted-foreground">
+            {patient.sex ? 'من ملف المريضة' : 'مش مسجل في الملف'}
+          </p>
         </div>
         <div>
-          <label htmlFor="calc-neck" className="mb-1 block text-[11px] font-semibold">محيط الرقبة (لنسبة الدهون)</label>
-          <input id="calc-neck" className="input-base" inputMode="decimal" value={neck} onChange={(event) => setNeck(event.target.value)} placeholder="سم" />
+          <label htmlFor="calc-age" className="mb-1 block text-[11px] font-semibold">السن (سنة)</label>
+          <input id="calc-age" className="input-base" inputMode="numeric" value={form.age} onChange={(event) => set({ age: event.target.value })} placeholder="36" />
+          <p className="mt-0.5 text-[10px] leading-4 text-muted-foreground">
+            {patient.age != null ? 'محسوب من سنة الميلاد في الملف' : 'مش مسجل في الملف'}
+          </p>
         </div>
         <div>
-          <label htmlFor="calc-hip" className="mb-1 block text-[11px] font-semibold">محيط الأرداف (للستات)</label>
-          <input id="calc-hip" className="input-base" inputMode="decimal" value={hip} onChange={(event) => setHip(event.target.value)} placeholder="سم" />
+          <label htmlFor="calc-target" className="mb-1 block text-[11px] font-semibold">الوزن المستهدف (كجم)</label>
+          <input id="calc-target" className="input-base" inputMode="decimal" value={form.target} onChange={(event) => set({ target: event.target.value })} placeholder="كجم" />
+          <p className="mt-0.5 text-[10px] leading-4 text-muted-foreground">
+            {patient.targetWeightKg != null ? 'من ملف المريضة' : 'مش مسجل في الملف'}
+          </p>
+        </div>
+        <div>
+          <label htmlFor="calc-neck" className="mb-1 block text-[11px] font-semibold">محيط الرقبة (سم)</label>
+          <input id="calc-neck" className="input-base" inputMode="decimal" value={form.neck} onChange={(event) => set({ neck: event.target.value })} placeholder="سم" />
+          <p className="mt-0.5 text-[10px] leading-4 text-muted-foreground">{sourceHint(patient.neckCm, patient.neckAt)}</p>
+        </div>
+        <div>
+          <label htmlFor="calc-hip" className="mb-1 block text-[11px] font-semibold">محيط الأرداف (سم)</label>
+          <input id="calc-hip" className="input-base" inputMode="decimal" value={form.hip} onChange={(event) => set({ hip: event.target.value })} placeholder="سم" />
+          <p className="mt-0.5 text-[10px] leading-4 text-muted-foreground">{sourceHint(patient.hipCm, patient.hipAt)}</p>
         </div>
         <div className="flex items-end">
-          <p className="text-[10px] leading-4 text-muted-foreground">
-            {latestWeight
-              ? `الوزن المستخدم ${latestWeight.kg} كجم · قياس ${fmtDate(latestWeight.at)}`
-              : 'مفيش وزن مسجل'}
-            {patient.heightCm ? ` · الطول ${patient.heightCm} سم` : ''}
-            {patient.age ? ` · السن ${patient.age}` : ''}
-          </p>
+          <div className="w-full">
+            <p className="text-[10px] leading-4 text-muted-foreground">
+              محيط الوسط: {patient.waistCm != null ? `${patient.waistCm} سم` : 'مش مسجل'}
+              {patient.waistAt ? ` (قياس ${fmtDate(patient.waistAt)})` : ''}
+            </p>
+            {edited && (
+              <Button type="button" variant="ghost" size="sm" className="mt-1 h-7 rounded-full px-2 text-[11px]" onClick={() => setForm(initial)}>
+                <RotateCcw className="size-3" /> رجّعي بيانات الملف
+              </Button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -137,7 +238,7 @@ export function CalorieCalc({ patient, latestWeight, onApply, applyLabel = 'اس
         <Stat label="الكتلة الخالية من الدهون" value={result.leanMass} unit="كجم" hint="عضلات + عظام + مية" />
         <Stat label="محيط الوسط ÷ الطول" value={result.waistHeightRatio} hint="الأفضل أقل من 0.5" />
         <Stat label="تقييم محيط الوسط" value={result.waistLabel} tone={result.waistTone} hint={patient.waistCm ? `${patient.waistCm} سم` : 'غير مسجل'} />
-        <Stat label="معدل الأيض الأساسي BMR" value={result.bmr} unit="سعرة" />
+        <Stat label="معدل الأيض الأساسي BMR" value={result.bmr} unit="سعرة" hint={result.bmr == null ? 'محتاج السن والجنس' : undefined} />
         <Stat label="إجمالي الطاقة TDEE" value={result.tdee} unit="سعرة" />
         <Stat label="سعرات الهدف" value={result.calorieTarget} unit="سعرة/يوم" tone="green" hint="بحد أدنى آمن 1200/1500" />
         <Stat label="فرق السعرات عن TDEE" value={result.calorieDelta} unit="سعرة" hint="موجب = عجز (تخسيس)" />

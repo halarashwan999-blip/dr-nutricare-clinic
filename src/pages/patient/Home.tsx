@@ -17,6 +17,13 @@ import type { Appointment, ConditionId, Meal, Plan, User, Vital } from '@/types'
 
 type Tone = 'green' | 'amber' | 'red' | 'slate';
 
+// «أضف قياس» jumps to the measurement box that sits above «حالتي».
+function focusWeight() {
+  const field = document.getElementById('m-weight');
+  field?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  field?.focus();
+}
+
 interface PlanResponse {
   plan: Plan | null;
   source: 'assigned' | 'template';
@@ -229,7 +236,6 @@ function MeasurementsCard({ user, readings, latestWeight, latestBp, latestGlucos
   reloadVitals: () => void;
   reloadUser: () => void;
 }) {
-  const [showVitals, setShowVitals] = useState(false);
   const activity = ACTIVITY_LEVELS.find((item) => item.id === user.activity_level);
   const goal = GOAL_OPTIONS.find((item) => item.id === user.goal);
   return (
@@ -270,14 +276,13 @@ function MeasurementsCard({ user, readings, latestWeight, latestBp, latestGlucos
           </table>
         </div>
       )}
-      <Trends readings={readings} error={vitalsError} onAdd={() => setShowVitals(true)} />
+      <Trends readings={readings} error={vitalsError} onAdd={focusWeight} />
+      {/* The measurement box stays open on the page, above «حالتي», the way she uses it. */}
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <VitalForm reload={reloadVitals} hasBp={hasBp} hasDiabetes={hasDiabetes} />
+        <BodyForm user={user} reload={reloadUser} />
+      </div>
       <ConditionsBox user={user} reload={reloadUser} />
-      {showVitals && (
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <VitalForm reload={reloadVitals} hasBp={hasBp} hasDiabetes={hasDiabetes} onDone={() => setShowVitals(false)} />
-          <BodyForm user={user} reload={reloadUser} />
-        </div>
-      )}
     </SectionCard>
   );
 }
@@ -347,7 +352,7 @@ function TrendCard({ label, unit, points, onAdd }: { label: string; unit: string
   );
 }
 
-function VitalForm({ reload, hasBp, hasDiabetes, onDone }: { reload: () => void; hasBp: boolean; hasDiabetes: boolean; onDone: () => void }) {
+function VitalForm({ reload, hasBp, hasDiabetes }: { reload: () => void; hasBp: boolean; hasDiabetes: boolean }) {
   const [weight, setWeight] = useState('');
   const [systolic, setSystolic] = useState('');
   const [diastolic, setDiastolic] = useState('');
@@ -393,7 +398,6 @@ function VitalForm({ reload, hasBp, hasDiabetes, onDone }: { reload: () => void;
       setWaist(''); setArm(''); setNeck(''); setHip('');
       setNotice('اتسجل.');
       reload();
-      onDone();
     } catch (reason) {
       setError(errorMessage(reason));
     } finally {

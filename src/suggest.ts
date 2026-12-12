@@ -1,7 +1,8 @@
 // Meal suggestions: pick Egyptian dishes and size the portions so the day lands on
 // the calorie and macro targets the calculator produced.
 import type { ConditionId, MealType } from './types';
-import { DISHES, type Dish, type DishSlot } from './data/dishes';
+import { DISHES, type Dish, type DishItem, type DishSlot } from './data/dishes';
+import { formatHousehold, parseMeasure } from './measures';
 import { FOOD_BY_ID } from './data/foods';
 import { type DietPattern, type Macros, addMacros } from './nutrition';
 import { MEAL_ORDER, MEAL_SHARES } from './utils';
@@ -12,6 +13,25 @@ export interface SuggestionItem {
   // True when the day's oil allowance was already spent, so this dish is built
   // without its oil line.
   noOil?: boolean;
+  // Grams the dietitian set for a single ingredient, keyed by food id. A line she
+  // edited keeps her number instead of following the dish multiplier.
+  overrides?: Record<string, number>;
+}
+
+// One ingredient of a dish, as the dietitian reads it: a household amount and the grams
+// behind it. gramsPerUnit comes from the reviewed recipe row, so 1 كوب is that row's cup.
+export interface MealLine {
+  foodId: string;
+  name: string;
+  grams: number;
+  amount: number;
+  unit: string;
+  gramsPerUnit: number;
+}
+
+function ingredientGrams(item: SuggestionItem, ingredient: DishItem): number {
+  const override = item.overrides?.[ingredient.food];
+  return override != null ? override : ingredient.grams * item.multiplier;
 }
 
 export interface SlotSuggestion {
@@ -31,9 +51,6 @@ export interface DayTargets {
   carbs: number;
   fat: number;
 }
-
-// Portions move in quarter steps of the recipe, from half to double.
-const STEPS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 
 const SLOT_KIND: Record<MealType, DishSlot> = {
   breakfast: 'breakfast',
@@ -76,7 +93,22 @@ export function dishPerPortion(dish: Dish, skipOil = false): Macros {
   }));
 }
 
-export function dishMacros(dish: Dish, multiplier = 1, skipOil = false): Macros {
+export function dishMacros(dish: Dish, multiplier = 1, skipOil = false, overrides?: Record<string, number>): Macros {
+  if (overrides && Object.keys(overrides).length > 0) {
+    return addMacros(dish.items.filter((item) => !(skipOil && isOilFood(item.food))).map((item) => {
+      const food = FOOD_BY_ID[item.food];
+      const factor = ingredientGrams({ dishId: dish.id, multiplier, overrides }, item) / 100;
+      return {
+        kcal: food.kcal * factor,
+        protein: food.protein * factor,
+        carbs: food.carbs * factor,
+        fat: food.fat * factor,
+        fiber: food.fiber * factor,
+        sodium: food.sodium * factor,
+        potassium: food.potassium * factor,
+      };
+    }));
+  }
   const per = dishPerPortion(dish, skipOil);
   return {
     kcal: per.kcal * multiplier,
@@ -89,10 +121,46 @@ export function dishMacros(dish: Dish, multiplier = 1, skipOil = false): Macros 
   };
 }
 
-export function dishGrams(dish: Dish, multiplier = 1, skipOil = false): number {
+export function dishGrams(dish: Dish, multiplier = 1, skipOil = false, overrides?: Record<string, number>): number {
   return Math.round(dish.items
     .filter((item) => !(skipOil && isOilFood(item.food)))
-    .reduce((total, item) => total + item.grams, 0) * multiplier);
+    .reduce((total, item) => total + ingredientGrams({ dishId: dish.id, multiplier, overrides }, item), 0));
+}
+
+// The editable lines of one dish: amounts in the household words of the recipe row.
+export function itemLines(item: SuggestionItem): MealLine[] {
+  const dish = DISHES.find((entry) => entry.id === item.dishId);
+  if (!dish) return [];
+  return dish.items
+    .filter((ingredient) => !(item.noOil && isOilFood(ingredient.food)))
+    .map((ingredient) => {
+      const grams = ingredientGrams(item, ingredient);
+      const household = parseMeasure(ingredient.measure, ingredient.grams);
+      return {
+        foodId: ingredient.food,
+        name: FOOD_BY_ID[ingredient.food]?.ar ?? ingredient.food,
+        grams,
+        amount: household.gramsPerUnit > 0 ? grams / household.gramsPerUnit : 0,
+        unit: household.unit,
+        gramsPerUnit: household.gramsPerUnit,
+      };
+    });
+}
+
+// Set one line's household amount. The other lines keep the grams they had, so her edit
+// stays put even if the dish multiplier changes afterwards.
+export function withLineAmount(item: SuggestionItem, foodId: string, amount: number): SuggestionItem {
+  const lines = itemLines(item);
+  const overrides: Record<string, number> = {};
+  for (const line of lines) overrides[line.foodId] = Math.max(0, Math.round(line.grams));
+  const line = lines.find((entry) => entry.foodId === foodId);
+  if (line) overrides[foodId] = Math.max(0, Math.round(amount * line.gramsPerUnit));
+  return { ...item, multiplier: 1, overrides };
+}
+
+export function itemMacros(item: SuggestionItem): Macros {
+  const dish = DISHES.find((entry) => entry.id === item.dishId);
+  return dish ? dishMacros(dish, item.multiplier, item.noOil, item.overrides) : { kcal: 0, protein: 0, carbs: 0, fat: 0 };
 }
 
 // The four patterns that are pre-tagged on every dish.
@@ -179,11 +247,7 @@ export interface Candidate {
 }
 
 function candidateFor(items: SuggestionItem[]): Candidate {
-  const macros = addMacros(items.map((item) => {
-    const dish = DISHES.find((entry) => entry.id === item.dishId);
-    return dish ? dishMacros(dish, item.multiplier, item.noOil) : { kcal: 0, protein: 0, carbs: 0, fat: 0 };
-  }));
-  return { items, macros, score: 0 };
+  return { items, macros: addMacros(items.map(itemMacros)), score: 0 };
 }
 
 export function slotTargets(targets: DayTargets, slot: MealType): DayTargets {
@@ -205,16 +269,16 @@ export function suggestSlot(slot: MealType, targets: DayTargets, ctx: SuggestCon
   const results: Candidate[] = [];
 
   for (const dish of mains) {
-    for (const step of STEPS) {
-      const single = candidateFor([{ dishId: dish.id, multiplier: step }]);
-      single.score = score(single.macros, goal);
-      results.push(single);
-      if (slot === 'lunch' || slot === 'dinner') {
-        for (const side of sides) {
-          const withSide = candidateFor([{ dishId: dish.id, multiplier: step }, { dishId: side.id, multiplier: 1 }]);
-          withSide.score = score(withSide.macros, goal);
-          results.push(withSide);
-        }
+    // Portion sized to the meal's own targets, not a fixed step of the recipe.
+    const single = candidateFor([{ dishId: dish.id, multiplier: fitMultiplier([{ dishId: dish.id, multiplier: 1 }], goal) }]);
+    single.score = score(single.macros, goal);
+    results.push(single);
+    if (slot === 'lunch' || slot === 'dinner') {
+      for (const side of sides) {
+        const items = [{ dishId: dish.id, multiplier: 1 }, { dishId: side.id, multiplier: 1 }];
+        const withSide = candidateFor(fitSlot(items, goal));
+        withSide.score = score(withSide.macros, goal);
+        results.push(withSide);
       }
     }
   }
@@ -294,25 +358,42 @@ export function planLines(items: SuggestionItem[]): { text: string; grams: numbe
     // Mahshi is counted in rolls, not weighed, so it gets one dish-level line.
     const pieces = pieceLabel(dish, item.multiplier);
     if (pieces) {
-      lines.push({ text: `${dish.name} ${pieces}`, grams: dishGrams(dish, item.multiplier) });
+      lines.push({ text: `${dish.name} ${pieces}`, grams: dishGrams(dish, item.multiplier, item.noOil, item.overrides) });
       continue;
     }
-    for (const ingredient of dish.items) {
-      if (item.noOil && isOilFood(ingredient.food)) continue;
-      const food = FOOD_BY_ID[ingredient.food];
-      const grams = Math.round(ingredient.grams * item.multiplier);
+    for (const line of itemLines(item)) {
+      const grams = Math.round(line.grams);
       if (grams <= 0) continue;
-      lines.push({ text: ingredient.measure ? `${food.ar} ${ingredient.measure}` : food.ar, grams });
+      lines.push({ text: `${line.name} ${formatHousehold(line.amount, line.unit)}`, grams });
     }
   }
   return lines;
 }
 
 export function dayTotals(items: SuggestionItem[]): Macros {
-  return addMacros(items.map((item) => {
-    const dish = DISHES.find((entry) => entry.id === item.dishId);
-    return dish ? dishMacros(dish, item.multiplier, item.noOil) : { kcal: 0, protein: 0, carbs: 0, fat: 0 };
-  }));
+  return addMacros(items.map(itemMacros));
+}
+
+// The multiplier that lands a set of dishes on a meal's targets. Portions move in
+// twentieths so the household amount that comes out is readable, never invented.
+export function fitMultiplier(items: SuggestionItem[], target: DayTargets): number {
+  let best = 1;
+  let bestScore = Number.POSITIVE_INFINITY;
+  for (let step = 8; step <= 50; step += 1) {
+    const multiplier = step / 20;
+    const macros = addMacros(items.map((item) => {
+      const dish = DISHES.find((entry) => entry.id === item.dishId);
+      return dish ? dishMacros(dish, multiplier, item.noOil, item.overrides) : { kcal: 0, protein: 0, carbs: 0, fat: 0 };
+    }));
+    const value = score(macros, target);
+    if (value < bestScore) { bestScore = value; best = multiplier; }
+  }
+  return best;
+}
+
+export function fitSlot(items: SuggestionItem[], target: DayTargets): SuggestionItem[] {
+  const multiplier = fitMultiplier(items, target);
+  return items.map((item) => ({ ...item, multiplier }));
 }
 
 export function flatItems(day: SlotSuggestion[]): SuggestionItem[] {

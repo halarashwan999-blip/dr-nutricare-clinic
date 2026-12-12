@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ChefHat, Minus, Plus, RefreshCw, Trash2, UtensilsCrossed } from 'lucide-react';
+import { Calculator, ChefHat, Minus, Plus, RefreshCw, Trash2, UtensilsCrossed } from 'lucide-react';
 import { Alert, Badge, SectionCard } from '@/components/ui-kit';
 import { Button } from '@/components/ui/button';
 import type { ConditionId, MealType } from '@/types';
@@ -9,8 +9,8 @@ import {
 import { DISHES } from '@/data/dishes';
 import { FOOD_BY_ID } from '@/data/foods';
 import {
-  allowedDishes, dishGrams, dishMacros, dishOilGrams, oilAllowanceGrams, pieceLabel, planLines,
-  slotTargets, suggestDay, suggestSlot,
+  allowedDishes, dishGrams, dishMacros, dishOilGrams, fitSlot, itemLines, itemMacros, oilAllowanceGrams,
+  pieceLabel, planLines, slotTargets, suggestDay, suggestSlot, withLineAmount,
   type Candidate, type DayTargets, type SuggestContext, type SuggestionItem,
 } from '@/suggest';
 import { CONDITION_LABELS, MEAL_LABELS, MEAL_TIMES, MEAL_ORDER } from '@/utils';
@@ -38,10 +38,29 @@ const dishName = (id: string) => DISHES.find((dish) => dish.id === id)?.name ?? 
 const dishById = (id: string) => DISHES.find((dish) => dish.id === id);
 
 function itemsMacros(items: SuggestionItem[]): Macros {
-  return addMacros(items.map((item) => {
-    const dish = dishById(item.dishId);
-    return dish ? dishMacros(dish, item.multiplier, item.noOil) : { kcal: 0, protein: 0, carbs: 0, fat: 0 };
-  }));
+  return addMacros(items.map(itemMacros));
+}
+
+// A quantity box that keeps what she is typing while the numbers behind it recalculate.
+function LineInput({ value, onCommit }: { value: number; onCommit: (amount: number) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <input
+      type="number"
+      step="0.25"
+      min="0"
+      inputMode="decimal"
+      className="input-base h-7 shrink-0 px-1.5 text-[11px]"
+      style={{ width: '4.5rem' }}
+      value={draft ?? String(Math.round(value * 100) / 100)}
+      onChange={(event) => {
+        setDraft(event.target.value);
+        const amount = Number(event.target.value);
+        if (Number.isFinite(amount) && amount >= 0) onCommit(amount);
+      }}
+      onBlur={() => setDraft(null)}
+    />
+  );
 }
 
 function MacroBar({ label, actual, target, unit }: { label: string; actual: number; target: number; unit: string }) {
@@ -105,22 +124,31 @@ export function MealSuggestions({ targets, pattern, onPatternChange, conditions,
     update(slot, options[next].items);
   }
 
-  function changePortion(slot: MealType, index: number, delta: number) {
+  // Her edit wins: only the line she changed moves, the rest of the dish stays put.
+  function editLine(slot: MealType, index: number, foodId: string, amount: number) {
     if (!day) return;
-    const items = day[slot].map((item, position) => position === index
-      ? { ...item, multiplier: Math.min(2, Math.max(0.5, Math.round((item.multiplier + delta) * 100) / 100)) }
-      : item);
-    update(slot, items);
+    update(slot, day[slot].map((item, position) => position === index ? withLineAmount(item, foodId, amount) : item));
+  }
+
+  // Rebuild the meal's portions from scratch so the amounts land on its targets.
+  function refit(slot: MealType) {
+    if (!day || !targets) return;
+    const base = day[slot].map((item) => ({ dishId: item.dishId, multiplier: 1, noOil: item.noOil }));
+    update(slot, fitSlot(base, slotTargets(targets, slot)));
   }
 
   function remove(slot: MealType, index: number) {
     if (!day) return;
-    update(slot, day[slot].filter((_, position) => position !== index));
+    const rest = day[slot].filter((_, position) => position !== index);
+    if (rest.length === 0 || !targets) { update(slot, rest); return; }
+    // Fewer dishes, same targets: the remaining portions grow to cover the meal.
+    update(slot, fitSlot(rest.map((item) => ({ dishId: item.dishId, multiplier: 1, noOil: item.noOil })), slotTargets(targets, slot)));
   }
 
   function add(slot: MealType, dishId: string) {
-    if (!day) return;
-    update(slot, [...day[slot], { dishId, multiplier: 1 }]);
+    if (!day || !targets) return;
+    const base = [...day[slot], { dishId, multiplier: 1 }].map((item) => ({ dishId: item.dishId, multiplier: 1, noOil: item.noOil }));
+    update(slot, fitSlot(base, slotTargets(targets, slot)));
     setAddSlot(null);
   }
 
@@ -140,7 +168,7 @@ export function MealSuggestions({ targets, pattern, onPatternChange, conditions,
   return (
     <SectionCard
       title={<span className="inline-flex items-center gap-2"><ChefHat className="size-4 text-primary" /> اقتراح وجبات على مقاس الماكروز</span>}
-      description="اقتراح مبدئي من أكل البيت المصري، وكل سطر تقدري تبدليه أو تعدّلي كميته أو تشيليه."
+      description="اقتراح مبدئي من أكل البيت المصري بكميات محسوبة على الماكروز. كل كمية في خانة، عدّليها زي ما تحبي."
       action={day ? <Badge tone="green">{MEAL_ORDER.filter((slot) => (day[slot] ?? []).length > 0).length} وجبات مقترحة</Badge> : undefined}
     >
       <div className="mb-3 flex flex-wrap items-center gap-1.5">
@@ -227,6 +255,9 @@ export function MealSuggestions({ targets, pattern, onPatternChange, conditions,
                     <Button type="button" size="xs" variant="outline" onClick={() => swap(slot)} disabled={(variants[slot]?.length ?? 0) < 2} className="rounded-full">
                       <RefreshCw className="size-3" /> بدّلي
                     </Button>
+                    <Button type="button" size="xs" variant="outline" onClick={() => refit(slot)} disabled={items.length === 0} className="rounded-full">
+                      <Calculator className="size-3" /> احسبي الكميات
+                    </Button>
                     <Button type="button" size="xs" variant="outline" onClick={() => setAddSlot(addSlot === slot ? null : slot)} className="rounded-full">
                       <Plus className="size-3" /> أضيفي صنف
                     </Button>
@@ -241,28 +272,41 @@ export function MealSuggestions({ targets, pattern, onPatternChange, conditions,
                   {items.map((item, index) => {
                     const dish = dishById(item.dishId);
                     if (!dish) return null;
-                    const macros = dishMacros(dish, item.multiplier);
+                    const macros = itemMacros(item);
+                    const pieces = pieceLabel(dish, item.multiplier);
                     return (
                       <li key={`${item.dishId}-${index}`} className="rounded-xl bg-muted/50 px-2.5 py-2">
                         <div className="flex flex-wrap items-baseline justify-between gap-2">
                           <p className="text-[12px] font-semibold">
                             {dish.name}
-                            <span className="ms-1.5 font-normal text-muted-foreground">
-                              {pieceLabel(dish, item.multiplier) ?? `${dishGrams(dish, item.multiplier)} جم`}
-                              <span className="text-[10px]"> ({dishGrams(dish, item.multiplier)} جم)</span>
-                            </span>
+                            <span className="ms-1.5 font-normal text-muted-foreground">{dishGrams(dish, item.multiplier, item.noOil, item.overrides)} جم</span>
                           </p>
                           <p className="text-[11px] text-muted-foreground">
                             {Math.round(macros.kcal)} سعرة · ب {Math.round(macros.protein)} · ك {Math.round(macros.carbs)} · د {Math.round(macros.fat)}
                             {item.noOil ? <span className="ms-1 rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] text-amber-900">بدون زيت</span> : null}
                           </p>
                         </div>
+                        {pieces ? (
+                          <p className="mt-1 text-[11px] text-muted-foreground">الكمية: {pieces}</p>
+                        ) : (
+                          <ul className="mt-1.5 grid gap-1.5 sm:grid-cols-2">
+                            {itemLines(item).map((line) => (
+                              <li key={line.foodId} className="rounded-lg border border-border/60 bg-card px-2 py-1">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="truncate text-[11px] font-medium">{line.name}</span>
+                                  <span className="shrink-0 text-[10px] text-muted-foreground">{Math.round(line.grams)} جم</span>
+                                </div>
+                                <div className="mt-0.5 flex items-center gap-1.5">
+                                  <LineInput value={line.amount} onCommit={(amount) => editLine(slot, index, line.foodId, amount)} />
+                                  <span className="text-[10px] text-muted-foreground">{line.unit}</span>
+                                </div>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
                         <div className="mt-1 flex flex-wrap items-center gap-1">
-                          <button type="button" onClick={() => changePortion(slot, index, -0.25)} className="rounded-md border border-border bg-card px-1.5 text-[11px]" aria-label="أقل">−</button>
-                          <span className="text-[10px] text-muted-foreground">×{item.multiplier}</span>
-                          <button type="button" onClick={() => changePortion(slot, index, 0.25)} className="rounded-md border border-border bg-card px-1.5 text-[11px]" aria-label="أكتر">+</button>
-                          <button type="button" onClick={() => remove(slot, index)} className="ms-1 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] text-red-600 hover:bg-red-50">
-                            <Trash2 className="size-3" /> امسحي
+                          <button type="button" onClick={() => remove(slot, index)} className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] text-red-600 hover:bg-red-50">
+                            <Trash2 className="size-3" /> امسحي الصنف
                           </button>
                         </div>
                       </li>

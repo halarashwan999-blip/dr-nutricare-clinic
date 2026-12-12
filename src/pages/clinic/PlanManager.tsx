@@ -152,14 +152,26 @@ export function PlanManager({ detail, onChanged }: { detail: PatientDetail; onCh
     }
   }
 
+  // Every input the calculator needs comes from the patient's own file: her newest
+  // measurement when she has one, the profile field otherwise.
   const latestWeightVital = detail.vitals.find((vital) => vital.weight_kg != null) ?? null;
+  const latestWaist = detail.vitals.find((vital) => vital.waist_cm != null) ?? null;
+  const latestNeck = detail.vitals.find((vital) => vital.neck_cm != null) ?? null;
+  const latestHip = detail.vitals.find((vital) => vital.hip_cm != null) ?? null;
   const age = patient.birth_year ? new Date().getFullYear() - patient.birth_year : null;
   const calcPatient = {
     name: patient.name,
     sex: patient.gender,
     age,
     heightCm: patient.height_cm,
-    waistCm: patient.waist_cm,
+    waistCm: latestWaist?.waist_cm ?? patient.waist_cm,
+    waistAt: latestWaist?.measured_at ?? null,
+    neckCm: latestNeck?.neck_cm ?? patient.neck_cm,
+    neckAt: latestNeck?.measured_at ?? null,
+    hipCm: latestHip?.hip_cm ?? patient.hip_cm,
+    hipAt: latestHip?.measured_at ?? null,
+    activity: patient.activity_level,
+    goal: patient.goal,
     targetWeightKg: patient.target_weight,
   };
 
