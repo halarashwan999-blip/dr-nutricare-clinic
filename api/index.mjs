@@ -2,11 +2,43 @@ import { neon } from '@neondatabase/serverless';
 import { application } from '../functions/app.mjs';
 import { createNeonDb } from '../functions/neon-db.mjs';
 
-const db = createNeonDb(neon(process.env.DATABASE_URL));
+const sql = neon(process.env.DATABASE_URL);
+const db = createNeonDb(sql);
 const handle = application({ db });
+
+// Columns this build reads and writes that an older database may not have yet. Every
+// statement is idempotent, so it is safe to run on each cold start; a failure is logged
+// and never blocks a request.
+const SCHEMA_STATEMENTS = [
+  'ALTER TABLE app.users ADD COLUMN IF NOT EXISTS neck_cm integer',
+  'ALTER TABLE app.users ADD COLUMN IF NOT EXISTS hip_cm integer',
+  'ALTER TABLE app.users ADD COLUMN IF NOT EXISTS activity_level text',
+  'ALTER TABLE app.users ADD COLUMN IF NOT EXISTS goal text',
+  'ALTER TABLE app.meal_logs ALTER COLUMN calories DROP NOT NULL',
+  'ALTER TABLE app.meal_logs ALTER COLUMN protein DROP NOT NULL',
+  'ALTER TABLE app.meal_logs ALTER COLUMN carbs DROP NOT NULL',
+  'ALTER TABLE app.meal_logs ALTER COLUMN fat DROP NOT NULL',
+];
+
+let schemaReady = null;
+function ensureSchema() {
+  if (!schemaReady) {
+    schemaReady = (async () => {
+      for (const statement of SCHEMA_STATEMENTS) {
+        try {
+          await sql.query(statement);
+        } catch (error) {
+          console.error('schema statement failed:', statement, error?.message);
+        }
+      }
+    })();
+  }
+  return schemaReady;
+}
 
 export default async function handler(req, res) {
   try {
+    await ensureSchema();
     const protocol = req.headers['x-forwarded-proto'] || 'https';
     const host = req.headers.host;
     const url = `${protocol}://${host}${req.url}`;
