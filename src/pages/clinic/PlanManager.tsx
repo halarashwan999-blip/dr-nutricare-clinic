@@ -5,13 +5,16 @@ import { useCatalog } from '@/catalog';
 import { Alert, Badge, EmptyState, SectionCard, Spinner } from '@/components/ui-kit';
 import { Button } from '@/components/ui/button';
 import { CONDITION_LABELS, fmtDate, fmtDateTime } from '@/utils';
-import type { PatientDetail, Plan } from '@/types';
+import type { PatientDetail, Plan, PlanItem } from '@/types';
+import { CalorieCalc } from '@/components/calorie-calc';
+import { MealSuggestions, type SuggestedMeal } from '@/components/meal-suggestions';
+import type { DietPattern, Macros } from '@/nutrition';
 
 interface MealDraft {
   name: string;
   time: string;
   calories: string;
-  items: string;
+  items: PlanItem[];
 }
 
 export function PlanManager({ detail, onChanged }: { detail: PatientDetail; onChanged: () => void }) {
@@ -30,6 +33,9 @@ export function PlanManager({ detail, onChanged }: { detail: PatientDetail; onCh
   const [mealsNotice, setMealsNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [targets, setTargets] = useState<Macros | null>(null);
+  const [pattern, setPattern] = useState<DietPattern>('normal');
+  const [showMacros, setShowMacros] = useState(false);
   const initialized = useRef(false);
 
   useEffect(() => {
@@ -39,6 +45,12 @@ export function PlanManager({ detail, onChanged }: { detail: PatientDetail; onCh
     setTitle(current?.title ?? (template ? `${template.title} — ${patient.name.split(' ')[0]}` : `${patient.name} — خطة تغذية علاجية`));
     setCalories(String(current?.target_calories ?? patient.target_calories ?? template?.target_calories ?? 1800));
     setNotes('');
+    const stored = current?.content?.targets;
+    if (stored?.calories && stored.protein && stored.carbs && stored.fat) {
+      setTargets({ kcal: stored.calories, protein: stored.protein, carbs: stored.carbs, fat: stored.fat });
+    }
+    if (stored?.pattern) setPattern(stored.pattern);
+    setShowMacros(stored?.showMacros === true);
   }, [detail.plan, patient, template]);
 
   const history = detail.plan_history ?? [];
@@ -51,7 +63,7 @@ export function PlanManager({ detail, onChanged }: { detail: PatientDetail; onCh
       name: meal.name,
       time: meal.time ?? '',
       calories: meal.calories != null ? String(meal.calories) : '',
-      items: meal.items.join('\n'),
+      items: (meal.items ?? []).map((item) => (typeof item === 'string' ? { text: item, grams: null } : item)),
     })));
     setMealsNotice(null);
   }, [currentId]);
@@ -68,7 +80,7 @@ export function PlanManager({ detail, onChanged }: { detail: PatientDetail; onCh
       name: meal.name,
       time: meal.time.trim() ? meal.time.trim() : null,
       calories: meal.calories.trim() === '' ? null : Number(meal.calories),
-      items: meal.items.split('\n').map((line) => line.trim()).filter(Boolean),
+      items: meal.items.map((item) => ({ text: item.text, grams: item.grams ?? null })),
     }));
     setMealsBusy(true);
     try {
@@ -101,7 +113,19 @@ export function PlanManager({ detail, onChanged }: { detail: PatientDetail; onCh
     try {
       const result = await api<{ message?: string }>(`/api/admin/patients/${patient.id}/plan`, {
         method: 'POST',
-        body: { title: title.trim(), target_calories: target, ...(notes.trim() ? { notes: notes.trim() } : {}) },
+        body: {
+          title: title.trim(),
+          target_calories: target,
+          ...(notes.trim() ? { notes: notes.trim() } : {}),
+          ...(targets ? { targets: {
+            calories: Math.round(targets.kcal),
+            protein: Math.round(targets.protein),
+            carbs: Math.round(targets.carbs),
+            fat: Math.round(targets.fat),
+            pattern,
+            showMacros,
+          } } : {}),
+        },
       });
       setNotice(result.message ?? 'تم حفظ المسودة.');
       setNotes('');
@@ -128,11 +152,55 @@ export function PlanManager({ detail, onChanged }: { detail: PatientDetail; onCh
     }
   }
 
+  const latestWeightVital = detail.vitals.find((vital) => vital.weight_kg != null) ?? null;
+  const age = patient.birth_year ? new Date().getFullYear() - patient.birth_year : null;
+  const calcPatient = {
+    name: patient.name,
+    sex: patient.gender,
+    age,
+    heightCm: patient.height_cm,
+    waistCm: patient.waist_cm,
+    targetWeightKg: patient.target_weight,
+  };
+
+  function applyTargets(result: { calorieTarget: number | null; protein: number | null; carbs: number | null; fat: number | null }) {
+    if (result.calorieTarget == null || result.protein == null || result.carbs == null || result.fat == null) return;
+    setTargets({ kcal: result.calorieTarget, protein: result.protein, carbs: result.carbs, fat: result.fat });
+    setCalories(String(result.calorieTarget));
+    setNotice('الأرقام اتحطت كهدف للخطة. اقترحي الوجبات تحت، أو عدّلي الخطة بنفسك.');
+  }
+
+  function applySuggestedMeals(meals: SuggestedMeal[]) {
+    setMealDraft(meals.map((meal) => ({
+      name: meal.name,
+      time: meal.time,
+      calories: String(Math.round(meal.macros.kcal)),
+      items: meal.items.map((item) => ({ text: item.text, grams: item.grams })),
+    })));
+    setNotice('الوجبات اتحولت لمسودة الخطة. راجعيها واحفظيها.');
+  }
+
   return (
     <div className="space-y-4">
+      <CalorieCalc
+        patient={calcPatient}
+        latestWeight={latestWeightVital ? { kg: latestWeightVital.weight_kg ?? 0, at: latestWeightVital.measured_at } : null}
+        onApply={applyTargets}
+        applyLabel="استخدمي الأرقام دي كهدف للخطة"
+      />
+
+      <MealSuggestions
+        targets={targets ? { kcal: targets.kcal, protein: targets.protein, carbs: targets.carbs, fat: targets.fat } : null}
+        pattern={pattern}
+        onPatternChange={setPattern}
+        conditions={conditions}
+        onApply={applySuggestedMeals}
+        busy={mealsBusy}
+      />
+
       <SectionCard
         title="الخطة الغذائية"
-        description="تُحفظ الخطة كمسودة أولًا، ولا تظهر للمريض حتى تعتمدها."
+        description="كل حاجة هنا مسودة. الخطة ما بتوصلش للمريضة غير بعد ما تعتمديها بنفسك."
         action={current ? <Badge tone={current.status === 'published' ? 'green' : 'amber'}>{current.status === 'published' ? 'معتمدة ومرسلة' : 'مسودة قيد المراجعة'}</Badge> : undefined}
       >
         {error && <div className="mb-3"><Alert tone="red">{error}</Alert></div>}
@@ -185,7 +253,12 @@ export function PlanManager({ detail, onChanged }: { detail: PatientDetail; onCh
                 <div className="flex flex-wrap items-end gap-2">
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold">{meal.name}</p>
-                    <p className="text-[11px] text-muted-foreground">{meal.items.split('\n').filter((line) => line.trim()).length} عنصر</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {meal.items.length} عنصر
+                      {meal.items.some((item) => item.grams != null)
+                        ? ` · ${Math.round(meal.items.reduce((total, item) => total + (item.grams ?? 0), 0))} جم`
+                        : ''}
+                    </p>
                   </div>
                   <div className="w-28">
                     <label htmlFor={'meal-time-' + index} className="text-[11px] font-semibold">الوقت</label>
@@ -215,9 +288,15 @@ export function PlanManager({ detail, onChanged }: { detail: PatientDetail; onCh
                 <textarea
                   id={'meal-items-' + index}
                   className="input-base mt-1 min-h-20 resize-y py-2 text-xs leading-6"
-                  value={meal.items}
-                  onChange={(event) => updateMeal(index, { items: event.target.value })}
-                  rows={Math.max(3, meal.items.split('\n').length + 1)}
+                  value={meal.items.map((item) => item.text).join('\n')}
+                  onChange={(event) => updateMeal(index, {
+                    items: event.target.value.split('\n').map((line) => {
+                      const text = line.trim();
+                      const known = meal.items.find((item) => item.text === text);
+                      return { text, grams: known?.grams ?? null };
+                    }).filter((item) => item.text.length > 0),
+                  })}
+                  rows={Math.max(3, meal.items.length + 1)}
                 />
               </div>
             ))}
@@ -252,7 +331,12 @@ export function PlanManager({ detail, onChanged }: { detail: PatientDetail; onCh
         </div>
         <p className="mt-2 text-[11px] leading-5 text-muted-foreground">
           الحالات المراعية: {conditions.length ? conditions.map((id) => CONDITION_LABELS[id]).join('، ') : 'لم تُسجل أمراض مصاحبة'}.
+          {targets ? ` · هدف الماكروز: بروتين ${Math.round(targets.protein)} جم · كارب ${Math.round(targets.carbs)} جم · دهون ${Math.round(targets.fat)} جم` : ''}
         </p>
+        <label className="mt-2 flex items-center gap-2 text-[11px] font-semibold">
+          <input type="checkbox" checked={showMacros} onChange={(event) => setShowMacros(event.target.checked)} />
+          اعرضي السعرات والهدف للمريضة (افتراضيًا بتشوف المكيال بس)
+        </label>
         <div className="mt-3 flex justify-end">
           <Button type="button" onClick={() => void createDraft()} disabled={busy} className="rounded-full px-5">
             {busy ? <Spinner className="text-primary-foreground" /> : <Plus className="size-4" />} حفظ المسودة

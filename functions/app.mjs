@@ -196,6 +196,45 @@ function activeSubscription(subscriptions, now = Date.now()) {
   return active[0] ?? null;
 }
 
+// Macro numbers for one meal, or for the day's targets. Optional everywhere:
+// a plan written before the calculator existed simply has none.
+function readMacros(value) {
+  if (value == null) return null;
+  if (typeof value !== 'object' || Array.isArray(value)) fail('invalid_input');
+  const number = (key, max) => {
+    const raw = value[key];
+    if (raw == null) return null;
+    const parsed = Number(raw);
+    if (!Number.isFinite(parsed) || parsed < 0 || parsed > max) fail('invalid_input');
+    return Math.round(parsed * 10) / 10;
+  };
+  return {
+    kcal: number('kcal', 6000),
+    protein: number('protein', 500),
+    carbs: number('carbs', 1000),
+    fat: number('fat', 400),
+    fiber: number('fiber', 200),
+    sodium: number('sodium', 20000),
+    potassium: number('potassium', 20000),
+  };
+}
+
+function readTargets(value) {
+  if (value == null) return null;
+  if (typeof value !== 'object' || Array.isArray(value)) fail('invalid_input');
+  const pattern = value.pattern == null ? null : readText(value.pattern, 2, 20);
+  const allowed = ['normal', 'dash', 'mediterranean', 'vegetarian'];
+  if (pattern != null && !allowed.includes(pattern)) fail('invalid_input');
+  return {
+    calories: readInt(Number(value.calories), 800, 5000, { nullable: true }),
+    protein: readInt(Number(value.protein), 0, 500, { nullable: true }),
+    carbs: readInt(Number(value.carbs), 0, 1000, { nullable: true }),
+    fat: readInt(Number(value.fat), 0, 400, { nullable: true }),
+    pattern,
+    showMacros: value.showMacros === true,
+  };
+}
+
 // One meal of a plan: its name, the time of day the dietitian sets, the
 // ingredient lines (amounts included) and its calories.
 function readMeals(value) {
@@ -204,13 +243,25 @@ function readMeals(value) {
   return meals.map((meal) => {
     if (!meal || typeof meal !== 'object') fail('invalid_input');
     const items = (Array.isArray(meal.items) ? meal.items : [])
-      .filter((item) => typeof item === 'string' && item.trim().length > 0);
+      .map((item) => {
+        if (typeof item === 'string') return item.trim() ? { text: item.trim(), grams: null } : null;
+        if (item && typeof item === 'object') {
+          const text = typeof item.text === 'string' ? item.text.trim() : '';
+          if (!text) return null;
+          const grams = item.grams == null ? null : Number(item.grams);
+          if (grams != null && (!Number.isFinite(grams) || grams < 0 || grams > 3000)) fail('invalid_input');
+          return { text, grams: grams == null ? null : Math.round(grams) };
+        }
+        return null;
+      })
+      .filter(Boolean);
     if (items.length > 15) fail('invalid_input');
     return {
       name: readText(meal.name, 1, 60),
       time: readText(meal.time, 1, 20, { nullable: true }),
-      items: items.map((item) => readText(item, 1, 140)),
+      items: items.map((item) => ({ text: readText(item.text, 1, 140), grams: item.grams })),
       calories: readInt(meal.calories, 0, 3000, { nullable: true }),
+      macros: readMacros(meal.macros),
     };
   });
 }
@@ -223,7 +274,12 @@ function readPlanContent(value) {
     if (!Array.isArray(list) || list.length > 12) fail('invalid_input');
     return list.map((item) => readText(item, 1, 220));
   };
-  return { meals: safeMeals, guidelines: readList(value.guidelines), avoid: readList(value.avoid) };
+  return {
+    meals: safeMeals,
+    guidelines: readList(value.guidelines),
+    avoid: readList(value.avoid),
+    targets: readTargets(value.targets),
+  };
 }
 
 function planFromTemplate(condition, conditions = []) {
@@ -256,6 +312,7 @@ function normalizePlan(row) {
       meals: Array.isArray(content.meals) ? content.meals : [],
       guidelines: Array.isArray(content.guidelines) ? content.guidelines : [],
       avoid: Array.isArray(content.avoid) ? content.avoid : [],
+      targets: content.targets ?? null,
     },
     notes: row.notes ?? null,
     status: row.status ?? (row.published_at ? 'published' : 'draft'),
@@ -974,14 +1031,9 @@ export function application({ db }) {
     if (published) {
       return json({ plan: normalizePlan(published), source: 'assigned', reviewed: true });
     }
-    const pending = found.find((plan) => plan.status !== 'published');
-    const conditions = Array.isArray(user.conditions) ? user.conditions : [];
-    return json({
-      plan: planFromTemplate(user.condition ?? 'obesity', conditions),
-      source: 'template',
-      reviewed: false,
-      awaiting_review: Boolean(pending),
-    });
+    // Nothing reaches the patient before the dietitian approves a plan: no template,
+    // no numbers, no hint that a draft exists.
+    return json({ plan: null, source: 'none', reviewed: false });
   }
 
   async function listAppointments(user) {
@@ -1382,9 +1434,16 @@ export function application({ db }) {
         meals: prepared.meals,
         guidelines: prepared.guidelines,
         avoid: prepared.avoid,
+        targets: readTargets(body?.targets),
       };
     }
     const notes = readText(body?.notes, 1, 2000, { nullable: true });
+    // A thyroid plan always carries the tablet-timing line, so the patient reads it
+    // next to her meals instead of hearing it once.
+    if (content.targets?.pattern === 'thyroid') {
+      const timing = 'خدي حبة الغدة على معدة فاضية قبل الفطار بنص ساعة على الأقل، وما تتناوليش منتجات ألبان ولا قهوة ولا مكملات حديد أو كالسيوم قبل ما يعدي ساعتين على الأقل من الحبة.';
+      content.guidelines = [timing, ...content.guidelines].slice(0, 12);
+    }
 
     const row = {
       id: crypto.randomUUID(),
@@ -1442,6 +1501,7 @@ export function application({ db }) {
       meals,
       guidelines: Array.isArray(content?.guidelines) ? content.guidelines : [],
       avoid: Array.isArray(content?.avoid) ? content.avoid : [],
+      targets: content?.targets ?? null,
     };
     const updated = rows(await db.from('plans').update({ content: next }).eq('id', planId)
       .select('id,condition,title,target_calories,content,notes,active,status,published_at,created_at'));

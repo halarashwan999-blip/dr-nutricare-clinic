@@ -95,17 +95,48 @@ export interface Vital {
   created_at: string;
 }
 
+export interface PlanMacros {
+  kcal: number | null;
+  protein: number | null;
+  carbs: number | null;
+  fat: number | null;
+  fiber?: number | null;
+  sodium?: number | null;
+  potassium?: number | null;
+}
+
+// One line of a meal. `text` is what the patient reads (household measures);
+// `grams` is the same line for the dietitian's numbers. Older plans stored plain
+// strings, so both shapes are accepted on read.
+export interface PlanItem {
+  text: string;
+  grams?: number | null;
+}
+
 export interface PlanMeal {
   name: string;
-  items: string[];
+  items: PlanItem[];
   calories?: number;
   time?: string | null;
+  macros?: PlanMacros | null;
+}
+
+// The day's numbers from the calculator, kept with the plan so the suggestions
+// and the plan always talk about the same targets.
+export interface PlanTargets {
+  calories: number | null;
+  showMacros?: boolean | null;
+  protein: number | null;
+  carbs: number | null;
+  fat: number | null;
+  pattern: 'normal' | 'dash' | 'mediterranean' | 'vegetarian' | null;
 }
 
 export interface PlanContent {
   meals: PlanMeal[];
   guidelines: string[];
   avoid: string[];
+  targets?: PlanTargets | null;
 }
 
 export interface Plan {

@@ -7,7 +7,7 @@ import { CONDITION_LABELS, fmtDate } from '@/utils';
 import type { Plan } from '@/types';
 
 interface PlanResponse {
-  plan: Plan;
+  plan: Plan | null;
   source: 'assigned' | 'template';
   reviewed: boolean;
   awaiting_review?: boolean;
@@ -18,6 +18,10 @@ export function PatientPlan() {
   const { data, error, loading } = useApi<PlanResponse>('/api/plans/current');
 
   if (!user) return null;
+
+  // The patient reads household measures only. Calories and targets appear
+  // only when the dietitian chose to show them on this plan.
+  const showMacros = data?.plan?.content.targets?.showMacros === true;
 
   return (
     <div className="space-y-5 print-plan">
@@ -37,16 +41,19 @@ export function PatientPlan() {
       </header>
 
       {error && <Alert tone="red">{error}</Alert>}
-      {loading && !data ? <LoadingBlock label="جارٍ تحميل خطتك…" /> : !data ? null : (
+      {loading && !data ? <LoadingBlock label="جارٍ تحميل خطتك…" /> : !data ? null : !data.plan ? (
+        <div className="card-soft px-6 py-10 text-center">
+          <p className="text-base font-semibold">خطتك هتظهر هنا بعد ما الأخصائية تعتمدها</p>
+          <p className="mx-auto mt-2 max-w-md text-xs leading-6 text-muted-foreground">
+            بنجهز خطتك على قياس حالتك، وأول ما تتعتمد هتلاقيها هنا جاهزة للطباعة. لو محتاج تتكلم في حاجة، اطلب موعد متابعة.
+          </p>
+          <a href="#/app/appointments" className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground">
+            طلب موعد متابعة
+          </a>
+        </div>
+      ) : (
         <>
-          {!data.reviewed && (
-            <Alert tone="amber" title={data.awaiting_review ? 'خطتك الجديدة قيد مراجعة الأخصائي' : 'خطة أساسية لحالتك'}>
-              {data.awaiting_review
-                ? 'أعدّ الأخصائي مسودة خطتك ولم يعتمدها بعد. ستظهر الخطة الكاملة القابلة للطباعة هنا فور اعتمادها.'
-                : 'هذه خطة إرشادية أولية تناسب حالتك، وسيعدّلها الأخصائي وفق تحاليلك وقياساتك وأدويةك ثم يرسلها لك بعد المراجعة.'}
-              <a href="#/app/appointments" className="mx-1 font-semibold underline">اطلب موعد متابعة</a>.
-            </Alert>
-          )}
+          {!data.reviewed && null}
           {data.reviewed && (
             <div className="hidden items-center justify-between border-b-2 border-primary pb-3 print:flex">
               <div>
@@ -61,16 +68,18 @@ export function PatientPlan() {
             <div className="flex flex-col gap-4 bg-primary px-5 py-5 text-primary-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <div>
                 <p className="text-[11px] opacity-75">
-                  {data.reviewed ? 'خطة معتمدة من أخصائية التغذية' : data.awaiting_review ? 'نسخة قيد المراجعة' : 'خطة أساسية حسب الحالة'}
+                  خطة معتمدة من أخصائية التغذية
                 </p>
                 <h2 className="mt-1 text-xl font-bold sm:text-2xl">{data.plan.title}</h2>
                 {data.plan.created_at && <p className="mt-1 text-[11px] opacity-75">آخر تحديث: {fmtDate(data.plan.created_at)}</p>}
               </div>
               <div className="flex gap-2">
-                <div className="rounded-xl bg-white/10 px-4 py-2.5 text-center">
-                  <p className="text-lg font-bold">{data.plan.target_calories}</p>
-                  <p className="text-[10px] opacity-80">سعرة يوميًا</p>
-                </div>
+                {showMacros && (
+                  <div className="rounded-xl bg-white/10 px-4 py-2.5 text-center">
+                    <p className="text-lg font-bold">{data.plan.target_calories}</p>
+                    <p className="text-[10px] opacity-80">سعرة يوميًا</p>
+                  </div>
+                )}
                 <div className="rounded-xl bg-white/10 px-4 py-2.5 text-center">
                   <p className="text-lg font-bold">{data.plan.content.meals.length}</p>
                   <p className="text-[10px] opacity-80">وجبات مقترحة</p>
@@ -99,14 +108,17 @@ export function PatientPlan() {
                             <h3 className="font-semibold">{meal.name}</h3>
                             {meal.time && <p className="mt-0.5 text-[11px] font-medium text-primary">{meal.time}</p>}
                           </div>
-                          {meal.calories != null && <Badge tone="green">{meal.calories} سعرة</Badge>}
+                          {showMacros && meal.calories != null && <Badge tone="green">{meal.calories} سعرة</Badge>}
                         </div>
                         <ul className="mt-2 space-y-1.5">
-                          {meal.items.map((item) => (
-                            <li key={item} className="flex items-start gap-2 text-xs leading-6 text-muted-foreground">
-                              <span className="mt-2 size-1.5 shrink-0 rounded-full bg-primary/60" /> {item}
-                            </li>
-                          ))}
+                          {meal.items.map((item, itemIndex) => {
+                            const line = typeof item === 'string' ? item : item.text;
+                            return (
+                              <li key={`${line}-${itemIndex}`} className="flex items-start gap-2 text-xs leading-6 text-muted-foreground">
+                                <span className="mt-2 size-1.5 shrink-0 rounded-full bg-primary/60" /> {line}
+                              </li>
+                            );
+                          })}
                         </ul>
                       </article>
                     ))}

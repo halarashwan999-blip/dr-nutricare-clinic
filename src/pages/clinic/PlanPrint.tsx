@@ -8,7 +8,7 @@ import type { PatientDetail } from '@/types';
 
 interface Meal {
   name: string;
-  items: string[];
+  items: { text: string; grams?: number | null }[];
   calories?: number;
   time?: string;
 }
@@ -18,6 +18,7 @@ export function PlanPrintPage({ id }: { id: string }) {
   const patient = data?.patient;
   const plan = data?.plan;
   const meals = (plan?.content?.meals ?? []) as Meal[];
+  const showMacros = plan?.content?.targets?.showMacros === true;
 
   return (
     <div className="min-h-dvh bg-muted/40 px-3 py-6 sm:px-6 sm:py-10">
@@ -57,8 +58,8 @@ export function PlanPrintPage({ id }: { id: string }) {
               {patient?.condition && <p className="mt-0.5 text-muted-foreground">{CONDITION_LABELS[patient.condition]}</p>}
             </div>
             <div className="sm:text-left">
-              <p className="text-[11px] text-muted-foreground">هدف السعرات اليومي</p>
-              <p className="mt-0.5 text-sm font-semibold">{plan.target_calories} سعرة</p>
+              {showMacros && <p className="text-[11px] text-muted-foreground">هدف السعرات اليومي</p>}
+              {showMacros && <p className="mt-0.5 text-sm font-semibold">{plan.target_calories} سعرة</p>}
               <p className="mt-0.5 text-muted-foreground">{plan.title}</p>
             </div>
           </div>
@@ -70,22 +71,25 @@ export function PlanPrintPage({ id }: { id: string }) {
                 <th className="px-2 py-2 font-semibold">الوجبة</th>
                 <th className="px-2 py-2 font-semibold">الوقت</th>
                 <th className="px-2 py-2 font-semibold">المقادير</th>
-                <th className="px-2 py-2 font-semibold">السعرات</th>
+                {showMacros && <th className="px-2 py-2 font-semibold">السعرات</th>}
               </tr>
             </thead>
             <tbody>
               {meals.length === 0 ? (
-                <tr><td colSpan={4} className="px-2 py-4 text-muted-foreground">لا توجد وجبات في هذه الخطة.</td></tr>
+                <tr><td colSpan={showMacros ? 4 : 3} className="px-2 py-4 text-muted-foreground">لا توجد وجبات في هذه الخطة.</td></tr>
               ) : meals.map((meal, index) => (
                 <tr key={`${meal.name}-${index}`} className="border-b border-border/60 align-top">
                   <td className="px-2 py-2.5 font-semibold">{meal.name}</td>
                   <td className="px-2 py-2.5 text-muted-foreground">{meal.time ?? '—'}</td>
                   <td className="px-2 py-2.5">
                     <ul className="space-y-1">
-                      {meal.items.map((item) => <li key={item}>{item}</li>)}
+                      {meal.items.map((item, itemIndex) => {
+                        const line = typeof item === 'string' ? item : item.text;
+                        return <li key={`${line}-${itemIndex}`}>{line}</li>;
+                      })}
                     </ul>
                   </td>
-                  <td className="px-2 py-2.5 text-muted-foreground">{meal.calories != null ? `${meal.calories}` : '—'}</td>
+                  {showMacros && <td className="px-2 py-2.5 text-muted-foreground">{meal.calories != null ? `${meal.calories}` : '—'}</td>}
                 </tr>
               ))}
             </tbody>
