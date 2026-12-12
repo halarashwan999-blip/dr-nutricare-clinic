@@ -2,7 +2,7 @@
 // the calorie and macro targets the calculator produced.
 import type { ConditionId, MealType } from './types';
 import { DISHES, type Dish, type DishItem, type DishSlot } from './data/dishes';
-import { formatHousehold, parseMeasure } from './measures';
+import { chickenLabel, formatHousehold, parseMeasure } from './measures';
 import { FOOD_BY_ID } from './data/foods';
 import { type DietPattern, type Macros, addMacros } from './nutrition';
 import { MEAL_ORDER, MEAL_SHARES } from './utils';
@@ -135,7 +135,10 @@ export function itemLines(item: SuggestionItem): MealLine[] {
     .filter((ingredient) => !(item.noOil && isOilFood(ingredient.food)))
     .map((ingredient) => {
       const grams = ingredientGrams(item, ingredient);
-      const household = parseMeasure(ingredient.measure, ingredient.grams);
+      // Chicken breast is counted in breasts: one small breast is 120 g.
+      const household = ingredient.food === 'f49'
+        ? { amount: grams / 120, unit: 'صدر دجاجة صغيرة', gramsPerUnit: 120 }
+        : parseMeasure(ingredient.measure, ingredient.grams);
       return {
         foodId: ingredient.food,
         name: FOOD_BY_ID[ingredient.food]?.ar ?? ingredient.food,
@@ -167,10 +170,13 @@ export function itemMacros(item: SuggestionItem): Macros {
 const TAGGED: DietPattern[] = ['dash', 'mediterranean', 'vegetarian'];
 
 const RED_MEAT = new Set(['لحم مفروم', 'لحم بقري', 'لحم ضاني']);
-// Dinner is the light meal. Her own list for it: yogurt protein, fava beans, homemade
-// shawarma, liver and cheeses. So the butcher's cuts and the grilled chicken are out of
-// the evening meal; liver stays in, and so do fish, eggs, dairy and legumes.
-const DINNER_MEAT = new Set(['لحم مفروم', 'لحم بقري', 'لحم ضاني', 'صدر دجاج', 'ورك دجاج']);
+// Dinner is the light meal. Her list for it: cheeses, fava beans, yogurt, liver, eggs,
+// legumes, vegetables and bread. So the butcher's cuts, the grilled chicken and every
+// fish are out of the evening meal; liver and eggs stay in.
+const DINNER_MEAT = new Set([
+  'لحم مفروم', 'لحم بقري', 'لحم ضاني', 'صدر دجاج', 'ورك دجاج',
+  'سمك بلطي', 'سمك بورى', 'سمك ماكريل', 'تونة معلبة', 'جمبري',
+]);
 // Dairy, coffee and iron supplements block levothyroxine absorption, so the
 // thyroid pattern keeps dairy out of the meal that comes with the morning tablet.
 const DAIRY = new Set(['لبن كامل', 'لبن خالي الدسم', 'زبادي', 'زبادي يوناني', 'جبنة قريش', 'جبنة بيضاء', 'جبنة رومي']);
@@ -374,7 +380,10 @@ export function planLines(items: SuggestionItem[]): { text: string; grams: numbe
     for (const line of itemLines(item)) {
       const grams = Math.round(line.grams);
       if (grams <= 0) continue;
-      lines.push({ text: `${line.name} ${formatHousehold(line.amount, line.unit)}`, grams });
+      const label = line.foodId === 'f49'
+        ? chickenLabel(grams)
+        : formatHousehold(line.amount, line.unit);
+      lines.push({ text: `${line.name} ${label}`, grams });
     }
   }
   return lines;

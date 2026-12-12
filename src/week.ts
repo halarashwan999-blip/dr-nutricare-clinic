@@ -44,19 +44,25 @@ export function buildWeek(targets: DayTargets, ctx: SuggestContext, options: Wee
   const pools = {} as Record<MealType, Candidate[]>;
   for (const slot of MEAL_ORDER) pools[slot] = suggestSlot(slot, targets, ctx, 40);
 
-  const used = new Set<string>();
+  // How often a combination has already been used: the least used one wins, then the one
+  // that fits the target best. That keeps a short list from repeating the same plate.
+  const used = new Map<string, number>();
   const week: WeekDay[] = [];
 
   for (let index = 0; index < days; index += 1) {
     const meals: WeekMeal[] = MEAL_ORDER.map((slot) => {
       const pool = pools[slot];
-      const main = pool.find((candidate) => !used.has(keyOf(candidate))) ?? pool[0];
-      if (main) used.add(keyOf(main));
-      const alt = pool
-        .filter((candidate) => candidate !== main && !used.has(keyOf(candidate)))
+      const ordered = [...pool].sort((a, b) => (used.get(keyOf(a)) ?? 0) - (used.get(keyOf(b)) ?? 0) || a.score - b.score);
+      const main = ordered[0];
+      if (main) used.set(keyOf(main), (used.get(keyOf(main)) ?? 0) + 1);
+      const alt = ordered
+        .slice(1)
+        .filter((candidate) => candidate !== main)
         .slice(0, alternatives)
         .map((candidate) => ({ items: planLines(candidate.items), calories: Math.round(candidate.macros.kcal) }));
-      for (const candidate of pool.filter((entry) => entry !== main).slice(0, alternatives)) used.add(keyOf(candidate));
+      for (const candidate of ordered.slice(1, alternatives + 1)) {
+        used.set(keyOf(candidate), (used.get(keyOf(candidate)) ?? 0) + 1);
+      }
       return {
         slot,
         name: MEAL_LABELS[slot],

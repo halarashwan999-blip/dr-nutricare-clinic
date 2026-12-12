@@ -108,3 +108,15 @@ export function formatAmount(amount: number): string {
 export function formatHousehold(amount: number, unit: string): string {
   return `${formatAmount(amount)} ${unit}`.trim();
 }
+
+// Chicken breast is counted the way she counts it, not weighed: one small breast is 120 g.
+export function chickenLabel(grams: number): string {
+  if (grams >= 200) return 'صدر كبير';
+  if (grams >= 140) return 'صدر';
+  if (grams >= 110) return 'صدر دجاجة صغيرة';
+  // Below one breast, keep it in quarters of that small breast.
+  const ratio = Math.round((grams / 120) * 4) / 4;
+  if (ratio <= 0.25) return 'ربع صدر صغير';
+  if (ratio <= 0.5) return 'نص صدر صغير';
+  return 'تلات أرباع صدر صغير';
+}
