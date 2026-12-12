@@ -235,8 +235,9 @@ export function allowedDishes(slot: MealType, ctx: SuggestContext): Dish[] {
   const kind = SLOT_KIND[slot];
   return DISHES.filter((dish) => {
     if (!dish.slots.includes(kind) || !isAllowed(dish, ctx)) return false;
-    // Her rule for the evening meal: nothing from the butcher or the poultry.
-    if (slot === 'dinner' && hasDinnerMeat(dish)) return false;
+    // Her rule for the evening meal: nothing from the butcher or the poultry, except the
+    // homemade shawarma she asked to keep there.
+    if (slot === 'dinner' && hasDinnerMeat(dish) && !dish.name.includes('شاورما')) return false;
     // Thyroid: breakfast is the meal around the morning tablet, so no dairy there.
     if (ctx.pattern === 'thyroid' && slot === 'breakfast' && hasDairy(dish)) return false;
     return true;

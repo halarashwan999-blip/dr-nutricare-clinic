@@ -337,6 +337,13 @@ export function PlanManager({ detail, onChanged }: { detail: PatientDetail; onCh
               </div>
               <Badge tone={current.status === 'published' ? 'green' : 'amber'}>{current.status === 'published' ? 'مرسلة للمريض' : 'لم تُرسل بعد'}</Badge>
             </div>
+            {(current.content.guidelines ?? []).length > 0 && (
+              <ul className="mt-2 space-y-0.5 rounded-xl bg-muted/50 px-3 py-2">
+                {(current.content.guidelines ?? []).map((line, index) => (
+                  <li key={index} className="text-[11px] leading-5 text-muted-foreground">• {line}</li>
+                ))}
+              </ul>
+            )}
             {current.notes && <p className="mt-2 rounded-xl bg-amber-50/70 px-3 py-2 text-[11px] leading-5 text-amber-950">ملاحظات: {current.notes}</p>}
             {/* Every line with its amount, so the plan she approved reads the same here. */}
             <ul className="mt-3 grid gap-1.5 sm:grid-cols-2">

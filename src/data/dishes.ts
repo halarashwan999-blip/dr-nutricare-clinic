@@ -72,6 +72,13 @@ export const DISHES: Dish[] = [
     items: [{ food: 'f73', grams: 30, measure: "قطعة" }, { food: 'f01', grams: 60, measure: "تلتين رغيف" }],
   },
   {
+    // Her own recipe, approved with these numbers: half a loaf, 100 g chicken, 3 g oil.
+    id: "shawarma-beit", name: "شاورما دجاج بالبيت",
+    slots: ["lunch", "dinner"], role: 'main',
+    patterns: ["normal", "mediterranean"], flags: ["protein"], pieces: null,
+    items: [{ food: 'f49', grams: 100, measure: "كف إيد" }, { food: 'f44', grams: 40, measure: "ربع كوب" }, { food: 'f19', grams: 5, measure: "فص" }, { food: 'f32', grams: 10, measure: "ملعقة كبيرة" }, { food: 'f61', grams: 3, measure: "نص ملعقة كبيرة" }, { food: 'f79', grams: 1, measure: "رشة" }, { food: 'f01', grams: 45, measure: "نص رغيف" }, { food: 'f16', grams: 40, measure: "تلت حبة وسط" }, { food: 'f17', grams: 40, measure: "تلت حبة وسط" }, { food: 'f18', grams: 20, measure: "ربع حبة وسط" }, { food: 'f33', grams: 5, measure: "ملعقة كبيرة" }],
+  },
+  {
     id: "kebda", name: "كبدة إسكندراني",
     slots: ["breakfast", "dinner"], role: 'main',
     patterns: ["normal", "mediterranean"], flags: ["protein"], pieces: null,

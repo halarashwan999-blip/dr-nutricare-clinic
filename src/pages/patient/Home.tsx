@@ -139,6 +139,16 @@ export function PatientHome() {
                 />
               </div>
             )}
+            {(approved.content?.guidelines ?? []).length > 0 && (
+              <div className="rounded-xl bg-muted/60 px-3 py-2">
+                <p className="text-xs font-bold">إرشادات</p>
+                <ul className="mt-1 space-y-1">
+                  {(approved.content.guidelines ?? []).map((line, index) => (
+                    <li key={index} className="text-[12px] leading-6 text-muted-foreground">• {line}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {approved.notes && <p className="rounded-xl bg-muted/60 px-3 py-2 text-[12px] leading-6">{approved.notes}</p>}
             <PdfButton plan={approved} patientName={user.name} />
           </div>

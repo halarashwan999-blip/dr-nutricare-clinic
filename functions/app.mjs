@@ -1493,6 +1493,11 @@ export function application({ db }) {
       const timing = 'خدي حبة الغدة على معدة فاضية قبل الفطار بنص ساعة على الأقل، وما تتناوليش منتجات ألبان ولا قهوة ولا مكملات حديد أو كالسيوم قبل ما يعدي ساعتين على الأقل من الحبة.';
       content.guidelines = [timing, ...content.guidelines].slice(0, 12);
     }
+    // A blood-pressure plan carries her salt line, with the numbers she approved.
+    if (patientConditions.includes('hypertension')) {
+      const salt = 'الملح في اليوم: ملعقة صغيرة (أقل من ٥ جم ملح / ٢٠٠٠ مجم صوديوم).';
+      content.guidelines = [salt, ...content.guidelines.filter((line) => !line.startsWith('الملح في اليوم'))].slice(0, 12);
+    }
 
     const row = {
       id: crypto.randomUUID(),
