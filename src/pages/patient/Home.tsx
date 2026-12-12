@@ -286,8 +286,6 @@ const TREND_METRICS: { key: keyof Vital; label: string; unit: string }[] = [
   { key: 'weight_kg', label: 'اتجاه الوزن', unit: 'كجم' },
   { key: 'waist_cm', label: 'اتجاه محيط الخصر', unit: 'سم' },
   { key: 'arm_cm', label: 'اتجاه محيط الذراع', unit: 'سم' },
-  { key: 'neck_cm', label: 'اتجاه محيط الرقبة', unit: 'سم' },
-  { key: 'hip_cm', label: 'اتجاه محيط الأرداف', unit: 'سم' },
 ];
 
 // Every repeated measure gets its own line: weight and waist first, the rest when the
