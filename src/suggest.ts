@@ -437,8 +437,9 @@ export function planLines(items: SuggestionItem[], options: PlanLineOptions = {}
       lines.push({ text: `${dish.name} ${pieces}`, grams: dishGrams(dish, item.multiplier, item.noOil, item.overrides) });
       continue;
     }
-    // A green salad is served in spoons, six or ten, not as a bowl.
-    if (dish.name.includes('سلطة')) {
+    // A green salad side is served in spoons, six or ten, not as a bowl. A main dish that
+    // happens to come with salad keeps its own lines.
+    if (dish.role === 'side' && dish.name.includes('سلطة')) {
       const recipeGrams = dishGrams(dish, 1, item.noOil, item.overrides);
       const grams = dishGrams(dish, item.multiplier, item.noOil, item.overrides);
       const spoons = Math.max(6, Math.min(10, Math.round((grams / recipeGrams) * 10)));

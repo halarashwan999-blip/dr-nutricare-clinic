@@ -45,7 +45,7 @@ export const DISHES: Dish[] = [
     id: "beid-maslouq", name: "بيض مسلوق بالعيش والسلطة",
     slots: ["breakfast", "dinner"], role: 'main',
     patterns: ["normal", "vegetarian", "mediterranean", "dash"], flags: ["protein"], pieces: null,
-    items: [{ food: 'f60', grams: 100, measure: "2 بيضات" }, { food: 'f01', grams: 90, measure: "رغيف" }, { food: 'f17', grams: 60, measure: "نص حبة وسط" }, { food: 'f16', grams: 60, measure: "نص حبة وسط" }],
+    items: [{ food: 'f60', grams: 100, measure: "2 بيضات" }, { food: 'f01', grams: 45.5, measure: "نص رغيف" }, { food: 'f17', grams: 60, measure: "نص حبة وسط" }, { food: 'f16', grams: 60, measure: "نص حبة وسط" }],
   },
   {
     id: "gebna-areesh", name: "جبنة قريش بالزيتون",
@@ -57,7 +57,7 @@ export const DISHES: Dish[] = [
     id: "gebna-beida", name: "جبنة بيضاء بالطماطم والعيش",
     slots: ["breakfast"], role: 'main',
     patterns: ["normal", "vegetarian", "mediterranean"], flags: ["salt", "vegetarian"], pieces: null,
-    items: [{ food: 'f47', grams: 50, measure: "قطعة ونص" }, { food: 'f16', grams: 80, measure: "تلتين حبة وسط" }, { food: 'f01', grams: 90, measure: "رغيف" }, { food: 'f61', grams: 3, measure: "تلت ملعقة كبيرة" }],
+    items: [{ food: 'f47', grams: 50, measure: "قطعة ونص" }, { food: 'f16', grams: 80, measure: "تلتين حبة وسط" }, { food: 'f01', grams: 45.5, measure: "نص رغيف" }, { food: 'f61', grams: 3, measure: "تلت ملعقة كبيرة" }],
   },
   {
     id: "shofan-mawz", name: "شوفان باللبن والموز",
@@ -232,7 +232,7 @@ export const DISHES: Dish[] = [
     id: "sandawish-gebna", name: "ساندوتش جبنة بيضاء",
     slots: ["dinner", "breakfast"], role: 'main',
     patterns: ["normal", "vegetarian", "mediterranean"], flags: ["salt", "vegetarian"], pieces: null,
-    items: [{ food: 'f01', grams: 90, measure: "رغيف" }, { food: 'f47', grams: 40, measure: "قطعة وربع" }, { food: 'f16', grams: 40, measure: "تلت حبة وسط" }, { food: 'f17', grams: 40, measure: "تلت حبة وسط" }],
+    items: [{ food: 'f01', grams: 45.5, measure: "نص رغيف" }, { food: 'f47', grams: 40, measure: "قطعة وربع" }, { food: 'f16', grams: 40, measure: "تلت حبة وسط" }, { food: 'f17', grams: 40, measure: "تلت حبة وسط" }],
   },
   {
     id: "batates-beid", name: "بطاطس مسلوقة بالبيض",
