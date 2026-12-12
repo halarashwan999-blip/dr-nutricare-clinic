@@ -142,6 +142,10 @@ export function isAllowed(dish: Dish, ctx: SuggestContext): boolean {
   if ((conditions.includes('hypertension') || conditions.includes('heart')) && dish.flags.includes('salt')) return false;
   if (conditions.includes('heart') && (dish.flags.includes('satfat') || dish.flags.includes('fried'))) return false;
   if (conditions.includes('thyroid') && dish.flags.includes('goitrogen')) return false;
+  // Insulin resistance follows the same rule as the insulin pattern: no added sugar, and
+  // no refined carbohydrate unless the dish carries enough fibre with it.
+  if (conditions.includes('insulin_resistance')
+    && (dish.flags.includes('sugar') || (dish.flags.includes('refined') && (dishPerPortion(dish).fiber ?? 0) < 5))) return false;
   return true;
 }
 

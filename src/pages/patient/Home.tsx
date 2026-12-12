@@ -13,7 +13,7 @@ import { ACTIVITY_LEVELS, GOAL_OPTIONS } from '@/nutrition';
 import {
   MEAL_LABELS, MEAL_ORDER, STATUS_LABELS, bmiBand, bmiOf, bpBand, fmtDate, fmtDateTime, fmtShort, glucoseBand, todayInput, waistBand,
 } from '@/utils';
-import type { Appointment, Meal, Plan, User, Vital } from '@/types';
+import type { Appointment, ConditionId, Meal, Plan, User, Vital } from '@/types';
 
 type Tone = 'green' | 'amber' | 'red' | 'slate';
 
@@ -227,6 +227,7 @@ function MeasurementsCard({ user, readings, latestWeight, latestBp, latestGlucos
   reloadVitals: () => void;
   reloadUser: () => void;
 }) {
+  const [showVitals, setShowVitals] = useState(false);
   const activity = ACTIVITY_LEVELS.find((item) => item.id === user.activity_level);
   const goal = GOAL_OPTIONS.find((item) => item.id === user.goal);
   return (
@@ -267,17 +268,20 @@ function MeasurementsCard({ user, readings, latestWeight, latestBp, latestGlucos
           </table>
         </div>
       )}
-      <WeightTrend readings={readings} />
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <VitalForm reload={reloadVitals} hasBp={hasBp} hasDiabetes={hasDiabetes} />
-        <BodyForm user={user} reload={reloadUser} />
-      </div>
+      <WeightTrend readings={readings} onAdd={() => setShowVitals(true)} />
+      <ConditionsBox user={user} reload={reloadUser} />
+      {showVitals && (
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <VitalForm reload={reloadVitals} hasBp={hasBp} hasDiabetes={hasDiabetes} onDone={() => setShowVitals(false)} />
+          <BodyForm user={user} reload={reloadUser} />
+        </div>
+      )}
     </SectionCard>
   );
 }
 
 // Weight over time, nothing else on the chart.
-function WeightTrend({ readings }: { readings: Vital[] }) {
+function WeightTrend({ readings, onAdd }: { readings: Vital[]; onAdd: () => void }) {
   const points = [...readings]
     .filter((item) => item.weight_kg != null)
     .slice(0, 20)
@@ -295,11 +299,7 @@ function WeightTrend({ readings }: { readings: Vital[] }) {
           size="sm"
           variant="outline"
           className="rounded-full text-[11px]"
-          onClick={() => {
-            const field = document.getElementById('m-weight');
-            field?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            field?.focus();
-          }}
+          onClick={onAdd}
         >
           أضف قياس
         </Button>
@@ -314,7 +314,7 @@ function WeightTrend({ readings }: { readings: Vital[] }) {
   );
 }
 
-function VitalForm({ reload, hasBp, hasDiabetes }: { reload: () => void; hasBp: boolean; hasDiabetes: boolean }) {
+function VitalForm({ reload, hasBp, hasDiabetes, onDone }: { reload: () => void; hasBp: boolean; hasDiabetes: boolean; onDone: () => void }) {
   const [weight, setWeight] = useState('');
   const [systolic, setSystolic] = useState('');
   const [diastolic, setDiastolic] = useState('');
@@ -344,6 +344,7 @@ function VitalForm({ reload, hasBp, hasDiabetes }: { reload: () => void; hasBp: 
       setWeight(''); setSystolic(''); setDiastolic(''); setGlucose('');
       setNotice('اتسجل.');
       reload();
+      onDone();
     } catch (reason) {
       setError(errorMessage(reason));
     } finally {
@@ -497,6 +498,69 @@ function AppointmentsCard({ items, loading }: { items: Appointment[]; loading: b
         </ul>
       )}
     </SectionCard>
+  );
+}
+
+// What the patient says about herself. Every box she ticks opens the fields that belong
+// to it, and the dietitian sees the same list in the patient file.
+const PATIENT_CONDITIONS: { id: ConditionId; label: string }[] = [
+  { id: 'pregnant', label: 'حامل' },
+  { id: 'lactating', label: 'مرضع' },
+  { id: 'thyroid', label: 'مريضة غدة درقية' },
+  { id: 'heart', label: 'مريضة قلب' },
+  { id: 'diabetes', label: 'مريضة سكر' },
+  { id: 'insulin_resistance', label: 'مريضة مقاومة أنسولين' },
+  { id: 'hypertension', label: 'مريضة ضغط' },
+];
+
+function ConditionsBox({ user, reload }: { user: User; reload: () => void }) {
+  const [selected, setSelected] = useState<ConditionId[]>(user.conditions ?? []);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const dirty = JSON.stringify([...selected].sort()) !== JSON.stringify([...(user.conditions ?? [])].sort());
+
+  function toggle(id: ConditionId) {
+    setSelected((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
+    setNotice(null);
+  }
+
+  async function save() {
+    setBusy(true); setError(null); setNotice(null);
+    try {
+      await api('/api/profile', { method: 'PATCH', body: { conditions: selected } });
+      setNotice('اتحفظت.');
+      reload();
+    } catch (reason) {
+      setError(errorMessage(reason));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-4 rounded-xl border border-border p-3">
+      <p className="text-xs font-bold">حالتي</p>
+      <p className="mt-0.5 text-[11px] text-muted-foreground">علّمي على اللي يخصك، والخانات بتاعتها هتظهر في القياسات.</p>
+      <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
+        {PATIENT_CONDITIONS.map((item) => (
+          <label key={item.id} className="flex cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1 text-[12.5px] hover:bg-muted/50">
+            <input
+              type="checkbox"
+              className="size-4 accent-[#2f5d3a]"
+              checked={selected.includes(item.id)}
+              onChange={() => toggle(item.id)}
+            />
+            <span>{item.label}</span>
+          </label>
+        ))}
+      </div>
+      {error && <Alert tone="red">{error}</Alert>}
+      {notice && <p className="mt-1 text-[11px] text-primary">{notice}</p>}
+      <Button type="button" size="sm" variant="outline" className="mt-2 rounded-full text-[11px]" disabled={busy || !dirty} onClick={() => void save()}>
+        {busy ? <Spinner /> : 'حفظ الحالات'}
+      </Button>
+    </div>
   );
 }
 

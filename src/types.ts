@@ -1,5 +1,6 @@
 export type Role = 'patient' | 'dietitian';
-export type ConditionId = 'obesity' | 'underweight' | 'heart' | 'hypertension' | 'diabetes' | 'thyroid';
+export type ConditionId = 'obesity' | 'underweight' | 'heart' | 'hypertension' | 'diabetes' | 'thyroid'
+  | 'insulin_resistance' | 'pregnant' | 'lactating';
 export type PaymentKind = 'consultation' | 'monthly' | 'quarter';
 export type MealType = 'breakfast' | 'snack_am' | 'lunch' | 'snack_pm' | 'dinner';
 export type AppointmentKind = 'consultation' | 'monthly' | 'plan_review';

@@ -7,7 +7,15 @@ export const CONDITIONS = [
   { id: 'thyroid', label: 'الغدة الدرقية', short: 'تغذية داعمة للغدة', description: 'تنظيم اليود والسيلينيوم والألياف مع مراعاة مواعيد دواء الغدة.' },
 ];
 
-export const CONDITION_IDS = CONDITIONS.map((item) => item.id);
+// Tags a patient can carry that have no plan template of their own. They are stored and
+// shown to the dietitian, and the ones with rules add their own exclusions.
+export const PATIENT_TAGS = [
+  { id: 'insulin_resistance', label: 'مقاومة الأنسولين' },
+  { id: 'pregnant', label: 'حامل' },
+  { id: 'lactating', label: 'مرضع' },
+];
+
+export const CONDITION_IDS = [...CONDITIONS.map((item) => item.id), ...PATIENT_TAGS.map((item) => item.id)];
 
 export const GENDERS = ['male', 'female'];
 

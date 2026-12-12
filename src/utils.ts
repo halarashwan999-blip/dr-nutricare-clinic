@@ -10,6 +10,9 @@ export const CONDITION_LABELS: Record<ConditionId, string> = {
   hypertension: 'ارتفاع ضغط الدم',
   diabetes: 'السكري',
   thyroid: 'الغدة الدرقية',
+  insulin_resistance: 'مقاومة الأنسولين',
+  pregnant: 'حامل',
+  lactating: 'مرضع',
 };
 
 export const CHRONIC_CONDITIONS: ConditionId[] = ['hypertension', 'heart', 'diabetes', 'thyroid', 'obesity', 'underweight'];
