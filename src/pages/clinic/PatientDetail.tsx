@@ -67,7 +67,6 @@ export function ClinicPatientDetail({ id }: { id: string }) {
   const [actionError, setActionError] = useState<string | null>(null);
   const [activateBusy, setActivateBusy] = useState<string | null>(null);
   const [meetingFor, setMeetingFor] = useState<string | null>(null);
-  const [meetingLink, setMeetingLink] = useState('');
   const [apptBusy, setApptBusy] = useState<string | null>(null);
   const [resetBusy, setResetBusy] = useState(false);
   const [tempPassword, setTempPassword] = useState<string | null>(null);
@@ -160,16 +159,15 @@ export function ClinicPatientDetail({ id }: { id: string }) {
     }
   }
 
-  async function updateAppointment(appointmentId: string, status: AppointmentStatus, link?: string) {
+  async function updateAppointment(appointmentId: string, status: AppointmentStatus) {
     setActionError(null);
     setApptBusy(appointmentId);
     try {
       await api(`/api/admin/appointments/${appointmentId}`, {
         method: 'PATCH',
-        body: { status, ...(link ? { meeting_link: link } : {}) },
+        body: { status },
       });
       setMeetingFor(null);
-      setMeetingLink('');
       reload();
     } catch (reason) {
       setActionError(errorMessage(reason));
@@ -312,16 +310,13 @@ export function ClinicPatientDetail({ id }: { id: string }) {
                     <div>
                       <p className="text-xs font-semibold">{APPOINTMENT_LABELS[appointment.kind]} · {fmtDateTime(appointment.scheduled_at)}</p>
                       {appointment.patient_note && <p className="mt-1 text-[11px] leading-5 text-muted-foreground">{appointment.patient_note}</p>}
-                      {appointment.meeting_link && (
-                        <a href={appointment.meeting_link} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"><Video className="size-3" /> رابط المتابعة</a>
-                      )}
                     </div>
                     <Badge tone={statusTone[appointment.status]}>{STATUS_LABELS[appointment.status]}</Badge>
                   </div>
                   {['requested', 'confirmed'].includes(appointment.status) && (
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {appointment.status === 'requested' && (
-                        <Button type="button" size="xs" onClick={() => { setMeetingFor(appointment.id); setMeetingLink(appointment.meeting_link ?? ''); }} disabled={apptBusy === appointment.id} className="rounded-full">
+                        <Button type="button" size="xs" onClick={() => setMeetingFor(appointment.id)} disabled={apptBusy === appointment.id} className="rounded-full">
                           <Video className="size-3" /> تأكيد مع رابط
                         </Button>
                       )}
@@ -417,32 +412,23 @@ export function ClinicPatientDetail({ id }: { id: string }) {
       <Modal
         open={Boolean(meetingFor)}
         onClose={() => setMeetingFor(null)}
-        title="تأكيد الموعد مع رابط المتابعة"
-        description="أدخل رابط الاجتماع (Zoom Meet أو أي رابط https). سيظهر للمريض في صفحة المواعيد."
+        title="تأكيد الموعد"
+        description="المريضة تشوف الميعاد في صفحتها بعد التأكيد."
         footer={(
           <div className="flex justify-end gap-2">
             <Button variant="ghost" type="button" onClick={() => setMeetingFor(null)} className="rounded-full">إلغاء</Button>
             <Button
               type="button"
-              disabled={apptBusy !== null || !/^https:\/\//.test(meetingLink.trim())}
-              onClick={() => meetingFor && void updateAppointment(meetingFor, 'confirmed', meetingLink.trim())}
+              disabled={apptBusy !== null}
+              onClick={() => meetingFor && void updateAppointment(meetingFor, 'confirmed')}
               className="rounded-full px-5"
             >
-              {apptBusy ? <Spinner className="text-primary-foreground" /> : <Save className="size-4" />} تأكيد وإرسال الرابط
+              {apptBusy ? <Spinner className="text-primary-foreground" /> : <Save className="size-4" />} تأكيد الموعد
             </Button>
           </div>
         )}
       >
-        <label htmlFor="meeting-link" className="text-xs font-semibold">رابط المتابعة</label>
-        <input
-          id="meeting-link"
-          dir="ltr"
-          className="input-base mt-1.5 text-right font-mono text-xs"
-          value={meetingLink}
-          onChange={(event) => setMeetingLink(event.target.value)}
-          placeholder="https://meet.google.com/..."
-        />
-        <p className="mt-2 text-[11px] text-muted-foreground">يجب أن يبدأ الرابط بـ https:// — لا تُقبل الروابط غير الآمنة.</p>
+        <p className="text-[12px] leading-6 text-muted-foreground">الميعاد المسجل هو اللي هيظهر للمريضة. مفيش روابط مكالمات.</p>
       </Modal>
     </div>
   );

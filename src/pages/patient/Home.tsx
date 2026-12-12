@@ -10,9 +10,9 @@ import { InbodyUpload } from '@/components/inbody-upload';
 import { PatientQuestions } from '@/pages/patient/Questions';
 import { ACTIVITY_LEVELS, GOAL_OPTIONS } from '@/nutrition';
 import {
-  MEAL_LABELS, MEAL_ORDER, bmiBand, bmiOf, bpBand, fmtDate, fmtShort, glucoseBand, todayInput, waistBand,
+  MEAL_LABELS, MEAL_ORDER, STATUS_LABELS, bmiBand, bmiOf, bpBand, fmtDate, fmtDateTime, fmtShort, glucoseBand, todayInput, waistBand,
 } from '@/utils';
-import type { Meal, Plan, User, Vital } from '@/types';
+import type { Appointment, Meal, Plan, User, Vital } from '@/types';
 
 type Tone = 'green' | 'amber' | 'red' | 'slate';
 
@@ -34,6 +34,7 @@ export function PatientHome() {
   const notes = useApi<Note[]>('/api/notes');
   const history = useApi<PlanRow[]>('/api/plans/history');
   const meals = useApi<Meal[]>('/api/meals?date=' + todayInput());
+  const appointments = useApi<Appointment[]>('/api/appointments');
 
   if (!user) return null;
   const readings = vitals.data ?? [];
@@ -142,6 +143,8 @@ export function PatientHome() {
           </ul>
         )}
       </SectionCard>
+
+      <AppointmentsCard items={appointments.data ?? []} loading={appointments.loading} />
 
       <PatientQuestions embedded />
 
@@ -414,6 +417,32 @@ function BodyForm({ user, reload }: { user: User; reload: () => void }) {
       {notice && <p className="text-[11px] text-primary">{notice}</p>}
       <Button type="submit" size="sm" variant="outline" className="rounded-full" disabled={busy}>{busy ? <Spinner /> : 'حفظ المقاسات'}</Button>
     </form>
+  );
+}
+
+// The dietitian confirms the time; the patient reads it here. No call links.
+function AppointmentsCard({ items, loading }: { items: Appointment[]; loading: boolean }) {
+  const upcoming = [...items]
+    .filter((item) => item.status !== 'cancelled')
+    .sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at))
+    .slice(0, 5);
+  return (
+    <SectionCard title="مواعيدي" description="المواعيد اللي حددتها الأخصائية.">
+      {loading && items.length === 0 ? <LoadingBlock /> : upcoming.length === 0 ? (
+        <EmptyState title="مفيش مواعيد" description="أول ما تحدد الأخصائية ميعاد هتلاقيه هنا." />
+      ) : (
+        <ul className="divide-y divide-border">
+          {upcoming.map((item) => (
+            <li key={item.id} className="flex items-center justify-between py-2.5 text-[12.5px]">
+              <span>{fmtDateTime(item.scheduled_at)}</span>
+              <Badge tone={item.status === 'confirmed' ? 'green' : item.status === 'completed' ? 'slate' : 'amber'}>
+                {STATUS_LABELS[item.status]}
+              </Badge>
+            </li>
+          ))}
+        </ul>
+      )}
+    </SectionCard>
   );
 }
 
