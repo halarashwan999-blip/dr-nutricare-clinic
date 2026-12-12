@@ -265,12 +265,13 @@ function MeasurementsCard({ user, readings, latestWeight, latestBp, latestGlucos
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
+              {/* The four tape measurements sit together, then weight and what it means. */}
               <Row sketch="waist" label="محيط الخصر" value={user.waist_cm ? `${user.waist_cm} سم` : '—'} tone={waistInfo.tone} badge={user.waist_cm ? waistInfo.label : undefined} />
               <Row sketch="neck" label="محيط الرقبة" value={user.neck_cm ? `${user.neck_cm} سم` : '—'} />
               <Row sketch="hip" label="محيط الأرداف" value={user.hip_cm ? `${user.hip_cm} سم` : '—'} />
+              <Row sketch="arm" label="محيط الذراع" value={user.arm_cm ? `${user.arm_cm} سم` : '—'} />
               <Row label="الوزن" value={latestWeight?.weight_kg ? `${latestWeight.weight_kg} كجم` : '—'} date={latestWeight ? fmtShort(latestWeight.measured_at) : null} />
               <Row label="مؤشر كتلة الجسم" value={bmi != null ? String(bmi) : '—'} tone={bmiInfo.tone} badge={bmi != null ? bmiInfo.label : undefined} />
-              <Row sketch="arm" label="محيط الذراع" value={user.arm_cm ? `${user.arm_cm} سم` : '—'} />
               {hasBp && (
                 <Row label="الضغط" value={latestBp ? `${latestBp.systolic} / ${latestBp.diastolic}` : '—'} date={latestBp ? fmtShort(latestBp.measured_at) : null} tone={bpInfo.tone} badge={latestBp ? bpInfo.label : undefined} />
               )}
